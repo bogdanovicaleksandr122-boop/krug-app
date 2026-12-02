@@ -8,6 +8,7 @@ import {
 } from '../schema.js';
 import { DAY_MS, dstRanges, sofiaParts, sofiaMidnightUtc } from './util.js';
 import { normalizeText } from './specialists.js';
+import { atOrAfter } from './dates.js';
 
 export function clampDays(value, fallback = 30) {
   const n = Math.round(Number(value));
@@ -76,7 +77,7 @@ export async function specialistStats(specialistId, periodDays = 30) {
   const since = daysAgo(days);
   const E = SpecialistEvent;
   const mine = eq(E.specialistId, specialistId);
-  const of = (type, from) => and(mine, eq(E.type, type), ...(from ? [gte(E.createdAt, new Date(from))] : []));
+  const of = (type, from) => and(mine, eq(E.type, type), ...(from ? [atOrAfter(E.createdAt, from)] : []));
   const idSql = sql`"specialistId" = ${specialistId}`;
 
   const [
@@ -141,7 +142,6 @@ function mergeQueries(rows, withResults) {
 export async function appAnalytics(periodDays = 30) {
   const days = clampDays(periodDays);
   const since = daysAgo(days);
-  const sinceDate = new Date(since);
   const weekAgo = daysAgo(7);
   const dayAgo = daysAgo(1);
   const start = periodStart(days);
@@ -156,18 +156,18 @@ export async function appAnalytics(periodDays = 30) {
     platformRows, languageRows, retention, paymentsRows, newSpecialists,
   ] = await Promise.all([
     db.$count(TelegramUser),
-    db.$count(TelegramUser, gte(TelegramUser.firstSeenAt, sinceDate)),
+    db.$count(TelegramUser, atOrAfter(TelegramUser.firstSeenAt, since)),
     db.select({ firstSource: TelegramUser.firstSource, n: count() }).from(TelegramUser)
-      .where(gte(TelegramUser.firstSeenAt, sinceDate)).groupBy(TelegramUser.firstSource).all(),
+      .where(atOrAfter(TelegramUser.firstSeenAt, since)).groupBy(TelegramUser.firstSource).all(),
     db.get(sql`SELECT
         COUNT(DISTINCT CASE WHEN "createdAt" >= ${dayAgo} THEN "telegramUserId" END) AS d1,
         COUNT(DISTINCT CASE WHEN "createdAt" >= ${weekAgo} THEN "telegramUserId" END) AS d7,
         COUNT(DISTINCT "telegramUserId") AS period
       FROM "AppOpen" WHERE "createdAt" >= ${since}`),
-    db.$count(AppOpen, gte(AppOpen.createdAt, sinceDate)),
-    db.$count(E, and(eq(E.type, 'view'), gte(E.createdAt, sinceDate))),
-    db.$count(E, and(eq(E.type, 'contact'), gte(E.createdAt, sinceDate))),
-    db.$count(E, and(eq(E.type, 'share'), gte(E.createdAt, sinceDate))),
+    db.$count(AppOpen, atOrAfter(AppOpen.createdAt, since)),
+    db.$count(E, and(eq(E.type, 'view'), atOrAfter(E.createdAt, since))),
+    db.$count(E, and(eq(E.type, 'contact'), atOrAfter(E.createdAt, since))),
+    db.$count(E, and(eq(E.type, 'share'), atOrAfter(E.createdAt, since))),
     // Воронка: открыли приложение → посмотрели анкету → нажали на контакт (разные люди)
     db.get(sql`SELECT
         (SELECT COUNT(DISTINCT "telegramUserId") FROM "AppOpen" WHERE "createdAt" >= ${since}) AS opened,
@@ -210,8 +210,8 @@ export async function appAnalytics(periodDays = 30) {
         SUM(CASE WHEN "lastSeenAt" >= "firstSeenAt" + ${DAY_MS} THEN 1 ELSE 0 END) AS returned
       FROM "TelegramUser" WHERE "firstSeenAt" >= ${since} AND "firstSeenAt" < ${dayAgo}`),
     db.select({ type: Payment.type, n: count(), stars: sum(Payment.starsAmount) }).from(Payment)
-      .where(gte(Payment.createdAt, sinceDate)).groupBy(Payment.type).all(),
-    db.$count(Specialist, gte(Specialist.createdAt, sinceDate)),
+      .where(atOrAfter(Payment.createdAt, since)).groupBy(Payment.type).all(),
+    db.$count(Specialist, atOrAfter(Specialist.createdAt, since)),
   ]);
 
   // Подписываем анкеты и подкатегории человеческими названиями

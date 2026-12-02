@@ -11,6 +11,7 @@ import { appLink } from './config.js';
 import { sendMessage, openAppButton } from './telegram.js';
 import { getSetting, setSetting } from './settings.js';
 import { DAY_MS, formatDate, plural, sofiaParts } from './util.js';
+import { atOrAfter, after, atOrBefore } from './dates.js';
 
 const REMIND_BEFORE_MS = 3 * DAY_MS;
 const BATCH = 25; // сколько сообщений максимум за один запуск
@@ -29,7 +30,7 @@ export async function remindExpiring() {
 
   // PRO-подписка продлевается сама — напоминаем только о разовом PRO
   const pro = await db.select().from(Specialist).where(and(owned(), eq(Specialist.pro, true),
-    eq(Specialist.proRecurring, false), gt(Specialist.proExpiresAt, now), lte(Specialist.proExpiresAt, soon))).all();
+    eq(Specialist.proRecurring, false), after(Specialist.proExpiresAt, now), atOrBefore(Specialist.proExpiresAt, soon))).all();
   for (const s of pro) {
     if (sent >= BATCH) return sent;
     if (s.proReminderFor && s.proReminderFor.getTime() === s.proExpiresAt.getTime()) continue;
@@ -43,7 +44,7 @@ export async function remindExpiring() {
   }
 
   const boosts = await db.select().from(Specialist).where(and(owned(), eq(Specialist.boosted, true),
-    gt(Specialist.boostedUntil, now), lte(Specialist.boostedUntil, soon))).all();
+    after(Specialist.boostedUntil, now), atOrBefore(Specialist.boostedUntil, soon))).all();
   for (const s of boosts) {
     if (sent >= BATCH) return sent;
     if (s.boostReminderFor && s.boostReminderFor.getTime() === s.boostedUntil.getTime()) continue;
@@ -95,7 +96,7 @@ export async function sendWeeklyDigest(now = new Date()) {
   const ids = specialists.map((s) => s.id);
   const counts = ids.length ? await db.select({ id: SpecialistEvent.specialistId, type: SpecialistEvent.type, n: count() })
     .from(SpecialistEvent)
-    .where(and(gte(SpecialistEvent.createdAt, new Date(since)), inArray(SpecialistEvent.type, ['view', 'contact']),
+    .where(and(atOrAfter(SpecialistEvent.createdAt, since), inArray(SpecialistEvent.type, ['view', 'contact']),
       inArray(SpecialistEvent.specialistId, ids)))
     .groupBy(SpecialistEvent.specialistId, SpecialistEvent.type).all() : [];
   const stat = (id, type) => Number((counts.find((c) => Number(c.id) === id && c.type === type) || { n: 0 }).n);

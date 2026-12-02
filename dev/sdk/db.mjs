@@ -6,9 +6,21 @@ import {
   sqliteTable, integer, text, real, blob, numeric, index, uniqueIndex, primaryKey, unique, check,
 } from 'drizzle-orm/sqlite-core';
 import {
-  sql, eq, ne, gt, gte, lt, lte, like, notLike, isNull, isNotNull, and, or, not,
-  between, notBetween, inArray, notInArray, count, sum, avg, min, max, asc, desc,
+  sql as dSql, eq as dEq, ne as dNe, gt as dGt, gte as dGte, lt as dLt, lte as dLte, like, notLike, isNull, isNotNull, and, or, not,
+  between as dBetween, notBetween, inArray, notInArray, count, sum, avg, min, max, asc, desc,
 } from 'drizzle-orm';
+
+// Как на настоящей платформе (проверено): в условиях отбора и параметрах sql`…`
+// дата (Date) не принимается — «db: unsupported value type: object».
+function noDate(v) {
+  if (v instanceof Date) throw new TypeError('db: unsupported value type: object');
+  return v;
+}
+const cmp = (fn) => (a, b, ...rest) => fn(a, noDate(b), ...rest.map(noDate));
+const eq = cmp(dEq); const ne = cmp(dNe); const gt = cmp(dGt); const gte = cmp(dGte);
+const lt = cmp(dLt); const lte = cmp(dLte); const between = cmp(dBetween);
+function sql(strings, ...values) { values.forEach(noDate); return dSql(strings, ...values); }
+Object.assign(sql, { raw: dSql.raw, empty: dSql.empty, join: dSql.join, identifier: dSql.identifier, placeholder: dSql.placeholder, param: dSql.param });
 
 export const client = createClient({ url: process.env.KRUG_DB ? 'file:' + process.env.KRUG_DB : ':memory:' });
 const base = drizzle(client);

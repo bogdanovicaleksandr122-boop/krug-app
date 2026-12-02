@@ -25,6 +25,7 @@ import {
   backupStatus, sendBackupToTelegram, restoreCheck, restoreStart, restoreChunk, restoreFinish, tableCounts, TABLES,
 } from '../backup.js';
 import { runMaintenance, TASKS } from '../maintenance.js';
+import { atOrAfter } from '../dates.js';
 
 export const router = new Router();
 
@@ -483,8 +484,8 @@ router.get('/stats', async () => {
     paymentsAgg, categoryCounts, cityCounts,
   ] = await Promise.all([
     db.$count(TelegramUser),
-    db.$count(TelegramUser, gte(TelegramUser.lastSeenAt, dayAgo)),
-    db.$count(TelegramUser, gte(TelegramUser.lastSeenAt, weekAgo)),
+    db.$count(TelegramUser, atOrAfter(TelegramUser.lastSeenAt, dayAgo)),
+    db.$count(TelegramUser, atOrAfter(TelegramUser.lastSeenAt, weekAgo)),
     db.$count(S),
     db.$count(S, eq(S.status, 'pending')),
     db.$count(S, eq(S.status, 'published')),
@@ -494,7 +495,7 @@ router.get('/stats', async () => {
     db.$count(Favorite),
     db.$count(S, eq(S.pro, true)),
     db.$count(S, eq(S.boosted, true)),
-    db.$count(S, gte(S.createdAt, weekAgo)),
+    db.$count(S, atOrAfter(S.createdAt, weekAgo)),
     db.select({ type: Payment.type, n: count(), stars: sum(Payment.starsAmount) }).from(Payment).groupBy(Payment.type).all(),
     db.all(sql`SELECT "categoryId" AS id, COUNT(*) AS n FROM "Specialist" GROUP BY 1 ORDER BY n DESC LIMIT 5`),
     db.all(sql`SELECT "cityId" AS id, COUNT(*) AS n FROM "Specialist" GROUP BY 1 ORDER BY n DESC LIMIT 5`),
