@@ -43,7 +43,7 @@ router.get('/session', async (req) => {
       `Кто: ${who} (ID ${u.id})`,
       `Когда: ${formatDateTime(new Date())} (время Болгарии)`,
       '',
-      'Если это были не вы — уберите лишний ID из секрета ADMIN_TELEGRAM_IDS на GitHub и запустите деплой заново.',
+      'Если это были не вы — попросите Claude убрать лишний ID из списка админов (ADMIN_TELEGRAM_IDS) и выложить новую версию.',
     ].join('\n');
     for (const id of adminIds()) await sendMessage(id, text);
   }

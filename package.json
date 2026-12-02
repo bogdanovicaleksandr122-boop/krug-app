@@ -7,7 +7,7 @@
     "check": "node dev/check.mjs",
     "test": "node dev/check.mjs && KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/test-api.mjs && KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/test-restore.mjs",
     "dev": "KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/server.mjs",
-    "deploy": "tgcloud push",
+    "deploy": "node dev/deploy.mjs",
     "test:ui": "KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/test-ui.mjs"
   },
   "devDependencies": {

@@ -24,7 +24,7 @@ async function sendWelcome(message) {
 // остальным бот не отвечает (не раскрываем, что админка существует).
 async function sendAdminButton(message) {
   if (!APP_URL) {
-    await sendMessage(message.chat.id, 'Адрес приложения ещё не настроен (APP_URL). Запустите деплой через GitHub Actions.');
+    await sendMessage(message.chat.id, 'Адрес приложения ещё не настроен (APP_URL). Попросите Claude выложить новую версию.');
     return;
   }
   await sendMessage(message.chat.id, 'Админка КРУГ', {

@@ -1,4 +1,4 @@
-// Записывает tgcloud/lib/private.js из секретов GitHub перед деплоем.
+// Записывает tgcloud/lib/private.js из переменных окружения перед деплоем (dev/deploy.mjs).
 // Файл с настоящими значениями существует только во время деплоя и в репозиторий
 // не попадает. Адрес приложения берётся из публичной части токена (app<id>).
 import fs from 'node:fs';
@@ -31,5 +31,5 @@ const data = {
 };
 if (!data.fileRelayChatId) console.warn('Внимание: TELEGRAM_FILE_RELAY_CHAT_ID не задан — фото, бэкапы и поддержка работать не будут.');
 fs.writeFileSync(new URL('../tgcloud/lib/private.js', import.meta.url),
-  `// Создано при деплое из секретов GitHub. Не коммитить.\nexport default ${JSON.stringify(data, null, 2)};\n`);
+  `// Создано при деплое (dev/deploy.mjs). Не коммитить.\nexport default ${JSON.stringify(data, null, 2)};\n`);
 console.log(`Настройки записаны. Адрес приложения: ${data.appUrl}`);

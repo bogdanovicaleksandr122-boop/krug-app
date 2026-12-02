@@ -7,8 +7,8 @@
 //   поддерживает код: при удалении анкеты он сам удаляет связанные записи
 //   (см. lib/specialists.js → deleteSpecialist).
 // - Даты хранятся числом (миллисекунды), в коде — обычные Date.
-// - Изменение схемы: после деплоя нужен `npx tgcloud migrate` (в GitHub Actions
-//   он запускается сам и применяет только безопасные изменения — добавления).
+// - Изменение схемы: после деплоя нужен `npx tgcloud migrate` (npm run deploy
+//   запускает его сам и применяет только безопасные изменения — добавления).
 //   Удалять поля/таблицы — только через .deprecated() и осознанно.
 import { table, integer, text, real, boolean, json, index, uniqueIndex, primaryKey } from 'sdk/db';
 

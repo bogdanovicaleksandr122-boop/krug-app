@@ -777,7 +777,7 @@ async function startSession(){
     } else if(e.status === 403){
       const id = e.parameters && e.parameters.telegramId;
       showLoginStatus(escapeAttr(e.message)
-        + (id ? `<br><br>Ваш Telegram ID: <b>${escapeAttr(id)}</b>. Если это аккаунт владельца, добавьте этот номер в секрет ADMIN_TELEGRAM_IDS на GitHub и запустите деплой.` : ''));
+        + (id ? `<br><br>Ваш Telegram ID: <b>${escapeAttr(id)}</b>. Если это аккаунт владельца, попросите Claude добавить этот номер в список админов (ADMIN_TELEGRAM_IDS) и выложить новую версию.` : ''));
     } else {
       showLoginStatus(`${escapeAttr(e.message)} <button class="btn-tiny" onclick="startSession()">Повторить</button>`);
     }
@@ -1826,7 +1826,7 @@ async function loadBackupStatus(){
     const sub = st.lastError ? '⚠️ последняя попытка не удалась' : st.lastBackupAt ? (fresh ? 'всё в порядке' : '⚠️ больше суток назад') : '';
     el.innerHTML = [
       statCardSub(escapeAttr(last), 'Последняя копия', sub),
-      statCardSub(st.chatConfigured ? 'Да' : 'Нет', 'Чат для копий настроен', st.chatConfigured ? '' : 'Задайте секрет TELEGRAM_FILE_RELAY_CHAT_ID на GitHub'),
+      statCardSub(st.chatConfigured ? 'Да' : 'Нет', 'Чат для копий настроен', st.chatConfigured ? '' : 'Нужен ID служебного чата (TELEGRAM_FILE_RELAY_CHAT_ID)'),
     ].join('') + (st.lastError ? `<div class="csv-help" style="grid-column:1/-1; margin:0;">⚠️ Последняя ошибка: ${escapeAttr(errText)}</div>` : '');
   } catch(e){
     el.innerHTML = `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`;
