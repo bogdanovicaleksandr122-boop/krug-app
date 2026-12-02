@@ -68,13 +68,13 @@ export const CATEGORIES = [
 export async function seedIfEmpty() {
   if (await db.$count(Category) > 0) return false;
   for (const city of CITIES) {
-    await db.insert(City).values({ country: 'Bulgaria', isDefault: false, ...city }).onConflictDoNothing().run();
+    await db.insert(City).values({ country: 'Bulgaria', isDefault: false, ...city }).onConflictDoNothing({ target: City.id }).run();
   }
   for (const [i, cat] of CATEGORIES.entries()) {
     const { subcats, ...catData } = cat;
-    await db.insert(Category).values({ sortOrder: i, ...catData }).onConflictDoNothing().run();
+    await db.insert(Category).values({ sortOrder: i, ...catData }).onConflictDoNothing({ target: Category.id }).run();
     for (const [j, sub] of subcats.entries()) {
-      await db.insert(Subcategory).values({ sortOrder: j, ...sub, categoryId: cat.id }).onConflictDoNothing().run();
+      await db.insert(Subcategory).values({ sortOrder: j, ...sub, categoryId: cat.id }).onConflictDoNothing({ target: Subcategory.id }).run();
     }
   }
   return true;

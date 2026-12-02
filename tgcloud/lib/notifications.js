@@ -80,8 +80,9 @@ export async function sendWeeklyDigest(now = new Date()) {
   if (doneWeek === week && status === 'done') return 0;
   const afterOwner = doneWeek === week ? lastOwner : '';
 
-  const owners = await db.selectDistinct({ id: Specialist.telegramUserId }).from(Specialist)
+  const owners = await db.select({ id: Specialist.telegramUserId }).from(Specialist)
     .where(and(owned(), sql`${Specialist.telegramUserId} > ${afterOwner}`))
+    .groupBy(Specialist.telegramUserId)
     .orderBy(asc(Specialist.telegramUserId)).limit(BATCH).all();
   if (!owners.length) {
     await setSetting(DIGEST_KEY, `${week}|${afterOwner}|done`);

@@ -422,6 +422,7 @@ await step('фоновые задачи: снятие истёкшего PRO, н
   assert.equal(res.digest, 1);
   assert.equal((await runNotifications(monday)).digest, 0); // второй раз не шлём
   assert.deepEqual(await runNotifications(new Date('2026-12-07T22:00:00Z')), { skipped: 'ночь' });
+  ok(await app(BOB, 'POST', '/api/maintenance/tick'));
   const st = ok(await admin('GET', '/api/admin/maintenance/status'));
   assert.equal(st.length, 4);
   ok(await admin('POST', '/api/admin/maintenance/run'));

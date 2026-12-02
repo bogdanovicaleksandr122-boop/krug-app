@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>КРУГ — Админ-панель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a0a;
+  --paper:#ffffff;
+  --paper-soft:#f6f6f4;
+  --line:#e7e7e4;
+  --muted:#84837e;
+  --backdrop:#e9e9e6;
+  --radius-lg:34px;
+  --radius-md:22px;
+  --shadow:0 18px 40px rgba(0,0,0,.10);
+  --font-display:'Unbounded', 'Manrope', sans-serif;
+  --font-body:'Manrope', -apple-system, sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --ease-soft:cubic-bezier(.22,.68,0,1);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; height:100%;}
+body{
+  font-family:var(--font-body);
+  background:var(--backdrop); color:var(--ink);
+  min-height:100vh; padding:32px 12px;
+  font-feature-settings:"tnum" 1;
+}
+a{color:var(--ink);}
+button{color:inherit; -webkit-tap-highlight-color:transparent;}
+a:hover{color:var(--muted);}
+@media(prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+::-webkit-scrollbar{display:none;}
+
+.shell{
+  position:relative; width:100%; max-width:410px; height:860px;
+  margin:0 auto;
+  background:var(--paper); border-radius:var(--radius-lg); box-shadow:var(--shadow);
+  overflow:hidden; display:flex; flex-direction:column;
+  animation:shellIn .7s var(--ease) both;
+}
+@keyframes shellIn{from{opacity:0; transform:translateY(14px) scale(.985);} to{opacity:1; transform:translateY(0) scale(1);}}
+@media(max-width:460px){
+  body{padding:0;}
+  .shell{max-width:100%; height:100dvh; border-radius:0; box-shadow:none;}
+}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; padding:18px 18px 6px; flex-shrink:0;}
+.iconbtn{
+  width:44px; height:44px; border-radius:50%; border:2.5px solid var(--ink); background:var(--paper);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  transition:transform .3s var(--ease), background .2s ease, color .2s ease;
+}
+.iconbtn:hover{background:var(--ink); color:var(--paper);}
+.iconbtn:active{transform:scale(.88);}
+.iconbtn svg{width:20px; height:20px; stroke-width:2.4;}
+.city-pill{
+  display:flex; align-items:center; gap:6px; border:2.5px solid var(--ink); border-radius:999px;
+  padding:10px 16px; font-size:12.5px; font-weight:800; letter-spacing:.02em; cursor:pointer; background:var(--paper);
+  transition:transform .25s var(--ease), background .2s ease, color .2s ease;
+}
+.city-pill:hover{background:var(--ink); color:var(--paper);}
+.city-pill:active{transform:scale(.94);}
+.city-pill svg{width:11px; height:11px;}
+.step-label{font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted);}
+
+.screen{position:relative;}
+.screen{position:absolute; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 20px 28px; display:none;}
+.screen.active{display:block; animation:fadeIn .42s var(--ease) both;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+
+.logo-badge{
+  width:74px; height:74px; border-radius:50%; border:3px solid var(--ink);
+  outline:2px solid var(--ink); outline-offset:5px;
+  display:flex; align-items:center; justify-content:center; margin:18px auto 30px;
+  animation:popIn .6s var(--ease) both;
+}
+@keyframes popIn{from{opacity:0; transform:scale(.7) rotate(-8deg);} to{opacity:1; transform:scale(1) rotate(0);}}
+.logo-badge span{font-family:var(--font-display); font-weight:800; font-size:14.5px; letter-spacing:.01em;}
+.headline{
+  font-family:var(--font-display); text-align:center; font-weight:800; font-size:29px;
+  line-height:1.16; letter-spacing:-.01em; margin:0 0 22px;
+  animation:fadeIn .6s var(--ease) .08s both;
+}
+
+.search-wrap{display:flex; align-items:center; gap:10px; border:2.5px solid var(--ink); border-radius:999px; padding:15px 19px; margin-bottom:24px; transition:box-shadow .3s var(--ease), transform .2s var(--ease);}
+.search-wrap:focus-within{box-shadow:0 0 0 3px rgba(10,10,10,.08); transform:translateY(-1px);}
+.search-wrap input{border:none; outline:none; flex:1; font-size:14px; font-family:inherit; background:transparent;}
+.search-wrap svg{width:17px; height:17px; flex-shrink:0;}
+
+.section-label{font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--muted); margin:0 0 12px;}
+
+.cat-scroll{display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:4px; margin:0 -20px; padding-left:20px; padding-right:20px;}
+.cat-chip{flex:0 0 auto; width:66px; display:flex; flex-direction:column; align-items:center; gap:7px; cursor:pointer; border:none; background:none; font-family:inherit; scroll-snap-align:start;}
+.cat-circle{width:62px; height:62px; border-radius:50%; border:2.5px solid var(--ink); display:flex; align-items:center; justify-content:center; background:var(--paper); transition:background .28s var(--ease), color .28s var(--ease), transform .25s var(--ease), border-color .25s ease;}
+.cat-circle svg{width:26px; height:26px; stroke-width:2; transition:transform .25s var(--ease);}
+.cat-chip:hover .cat-circle{transform:translateY(-3px); border-color:var(--ink);}
+.cat-chip span{font-size:10.5px; font-weight:700; line-height:1.2; text-align:center;}
+.cat-chip.active .cat-circle{background:var(--ink); color:var(--paper); transform:scale(1.04);}
+.cat-chip:active .cat-circle{transform:scale(.92);}
+
+.subcat-panel{max-height:0; overflow:hidden; transition:max-height .38s var(--ease);}
+.subcat-panel.open{max-height:420px;}
+.subcat-inner{padding-top:18px; animation:fadeIn .4s var(--ease) .05s both;}
+.subcat-panel-title{font-family:var(--font-display); font-weight:700; font-size:14px; margin-bottom:12px;}
+.subcat-chips{display:flex; flex-wrap:wrap; gap:8px;}
+.subcat-chip{border:1.5px solid var(--line); border-radius:999px; padding:9px 14px; font-size:12.5px; font-weight:700; cursor:pointer; background:var(--paper); font-family:inherit; transition:border-color .2s ease, transform .2s var(--ease), background .2s ease;}
+.subcat-chip:hover{border-color:var(--ink); transform:translateY(-1px);}
+.subcat-chip:active{background:var(--paper-soft); transform:scale(.96);}
+
+.list-title{font-family:var(--font-display); font-weight:700; font-size:18px; line-height:1.3; margin:6px 0 18px;}
+.spec-card{border:2px solid var(--line); border-radius:var(--radius-md); padding:16px; margin-bottom:14px; background:var(--paper); position:relative; transition:border-color .25s ease, transform .25s var(--ease), box-shadow .25s var(--ease); animation:cardIn .5s var(--ease) both;}
+@keyframes cardIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+.spec-card:nth-child(1){animation-delay:.02s;}
+.spec-card:nth-child(2){animation-delay:.06s;}
+.spec-card:nth-child(3){animation-delay:.1s;}
+.spec-card:nth-child(4){animation-delay:.14s;}
+.spec-card:nth-child(5){animation-delay:.18s;}
+.spec-card:nth-child(n+6){animation-delay:.2s;}
+.spec-card:hover{border-color:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.06); transform:translateY(-2px);}
+.spec-card-top{display:flex; align-items:center; gap:12px; cursor:pointer;}
+.avatar{width:58px; height:58px; border-radius:50%; flex-shrink:0; background:var(--paper-soft); border:2px solid var(--line); display:flex; align-items:center; justify-content:center;}
+.avatar svg{width:30px; height:30px;}
+.spec-info{flex:1; min-width:0;}
+.spec-name-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.spec-name{font-weight:800; font-size:14.5px;}
+.lang-tag{font-size:10px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 5px;}
+.spec-role{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.fav-btn{width:38px; height:38px; border-radius:50%; border:2.2px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:border-color .2s ease, transform .2s var(--ease);}
+.fav-btn.active{border-color:var(--ink); animation:favPop .4s var(--ease);}
+@keyframes favPop{0%{transform:scale(1);} 40%{transform:scale(1.25);} 100%{transform:scale(1);}}
+.fav-btn:active{transform:scale(.85);}
+.fav-btn svg{width:16px; height:16px; transition:transform .2s var(--ease);}
+.spec-services{font-size:11.5px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.contact-icons-row{display:flex; gap:6px; margin-top:9px;}
+.contact-icon-mini{width:26px; height:26px; border-radius:50%; border:1.3px solid var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted); flex-shrink:0;}
+.contact-icon-mini svg{width:12px; height:12px;}
+
+.empty-state{text-align:center; padding:36px 10px; animation:fadeIn .5s var(--ease) both;}
+.empty-icon{width:56px; height:56px; border-radius:50%; border:1.5px dashed var(--line); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; color:var(--muted);}
+.empty-icon svg{width:24px; height:24px;}
+.empty-title{font-weight:800; font-size:15px; margin-bottom:6px;}
+.empty-text{font-size:12.5px; color:var(--muted); line-height:1.5; max-width:240px; margin:0 auto;}
+
+.avatar-wrap{position:relative; width:104px; margin:8px auto 14px; animation:popIn .55s var(--ease) both;}
+.profile-avatar{width:116px; height:116px; border-radius:50%; background:var(--paper-soft); border:2.5px solid var(--line); display:flex; align-items:center; justify-content:center;}
+.profile-avatar svg{width:58px; height:58px;}
+.profile-fav-btn{position:absolute; top:-2px; right:-6px; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .2s var(--ease), border-color .2s ease;}
+.profile-fav-btn:active{transform:scale(.85);}
+.profile-fav-btn svg{width:16px; height:16px;}
+.profile-fav-btn.active{border-color:var(--ink);}
+.profile-name{font-family:var(--font-display); text-align:center; font-weight:700; font-size:19px; margin-bottom:4px;}
+.profile-role{text-align:center; color:var(--muted); font-size:13.5px; margin-bottom:22px;}
+.block-title{font-weight:800; font-size:12px; letter-spacing:.06em; color:var(--muted); margin:22px 0 8px;}
+.block-title:first-of-type{margin-top:0;}
+.about-text{font-size:13.5px; line-height:1.55; color:#3a3a37;}
+.service-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+.service-row svg{width:16px; height:16px; flex-shrink:0;}
+
+.contact-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); transition:background .2s ease;}
+.contact-row.tappable{cursor:pointer;}
+.contact-row.tappable:hover{background:var(--paper-soft);}
+.contact-icon{width:36px; height:36px; border-radius:50%; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.contact-icon svg{width:16px; height:16px;}
+.contact-text-wrap{flex:1; min-width:0;}
+.contact-label{font-weight:700; font-size:13px;}
+.contact-value{font-size:12px; color:var(--muted); margin-top:1px;}
+.contact-action{flex-shrink:0; padding:9px 13px; font-size:11.5px; font-weight:700; border-radius:999px; background:var(--ink); color:var(--paper); border:none; cursor:pointer; font-family:inherit; white-space:nowrap; transition:transform .2s var(--ease), opacity .2s ease;}
+.contact-action:hover{opacity:.85;}
+.contact-action:active{transform:scale(.95);}
+
+.map-preview{height:120px; border-radius:var(--radius-md); background-image:repeating-linear-gradient(45deg,#f2f2ef,#f2f2ef 10px,#ebebe8 10px,#ebebe8 20px); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:8px; color:var(--ink); transition:border-color .2s ease, transform .2s var(--ease);}
+.map-preview:hover{border-color:var(--ink); transform:translateY(-1px);}
+.map-preview svg{width:26px; height:26px;}
+.location-address{font-size:12.5px; color:var(--muted);}
+
+.verified-badge{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; border:2px solid var(--ink); border-radius:999px; padding:6px 12px;}
+.verified-badge svg{width:12px; height:12px;}
+.verified-badge.chip-fill{background:var(--ink); color:var(--paper);}
+.badges-row{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 0 20px; animation:fadeIn .5s var(--ease) both;}
+.verified-mini{width:13px; height:13px; flex-shrink:0;}
+.pro-chip{font-size:10px; font-weight:800; background:var(--ink); color:var(--paper); border-radius:6px; padding:1px 6px; line-height:1.5;}
+.top-ribbon{position:absolute; top:12px; right:12px; background:var(--ink); color:var(--paper); font-size:10px; font-weight:800; padding:3px 9px; border-radius:6px; letter-spacing:.02em;}
+.claim-block{text-align:center; margin:18px 0 4px;}
+.claim-link{font-size:12.5px; font-weight:700; color:var(--muted); background:none; border:none; text-decoration:underline; cursor:pointer; font-family:inherit; transition:color .2s ease;}
+.claim-link:hover{color:var(--ink);}
+.code-chip{display:block; text-align:center; font-size:20px; font-weight:900; letter-spacing:.06em; border:1.5px dashed var(--line); border-radius:var(--radius-md); padding:16px; margin:14px 0;}
+
+.status-chip{display:inline-block; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; border:1.3px solid var(--line); color:var(--muted);}
+.status-chip.published{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.status-chip.rejected{border-style:dashed;}
+.cabinet-actions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+.cabinet-actions .subcat-chip{flex:1; text-align:center;}
+
+.admin-detail-row{font-size:12.5px; padding:7px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px;}
+.admin-detail-row span:first-child{color:var(--muted); flex-shrink:0;}
+.admin-detail-row span:last-child{text-align:right;}
+.admin-detail-row:last-of-type{border-bottom:none;}
+.admin-actions{display:flex; gap:8px; margin-top:14px;}
+.btn-reject{flex:1; background:var(--paper); color:var(--ink); border:1.5px solid var(--ink); border-radius:999px; padding:11px; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; transition:background .2s ease, color .2s ease, transform .2s var(--ease);}
+.btn-reject:hover{background:var(--ink); color:var(--paper);}
+.btn-reject:active{transform:scale(.96);}
+.btn-approve{flex:1; background:var(--ink); color:var(--paper); border:none; border-radius:999px; padding:11px; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; transition:opacity .2s ease, transform .2s var(--ease);}
+.btn-approve:hover{opacity:.85;}
+.btn-approve:active{transform:scale(.96);}
+
+.menu-divider{border-top:1px solid var(--line); margin-top:8px; padding-top:12px;}
+.menu-divider-label{font-size:10px; font-weight:800; color:var(--muted); letter-spacing:.06em; margin-bottom:4px;}
+
+.benefit-row{display:flex; align-items:center; gap:10px; padding:8px 0; font-size:13px;}
+.benefit-row svg{width:15px; height:15px; flex-shrink:0;}
+.price-row{display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:16px 0; font-weight:800; font-size:14px;}
+.duration-row{display:flex; gap:8px; margin-bottom:16px;}
+.duration-option{flex:1; border:2.2px solid var(--line); border-radius:16px; padding:14px; text-align:center; cursor:pointer; transition:border-color .2s var(--ease), background .2s ease, transform .2s var(--ease);}
+.duration-option:hover{transform:translateY(-1px);}
+.duration-option.active{border-color:var(--ink); background:var(--paper-soft);}
+.duration-option .d-label{font-weight:800; font-size:13px;}
+.duration-option .d-price{font-size:11.5px; color:var(--muted); margin-top:2px;}
+
+.cta-space{height:76px;}
+.sticky-cta{position:absolute; left:0; right:0; bottom:0; padding:14px 20px calc(14px + env(safe-area-inset-bottom)); background:linear-gradient(to top, var(--paper) 70%, rgba(255,255,255,0)); animation:fadeIn .4s var(--ease) both;}
+.btn-full{width:100%; background:var(--ink); color:var(--paper); border:none; border-radius:999px; padding:18px; font-size:14px; font-weight:700; font-family:var(--font-body); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform .2s var(--ease), opacity .2s ease;}
+.btn-full:hover{opacity:.88;}
+.btn-full:active{transform:scale(.97);}
+.btn-full svg{width:16px; height:16px;}
+
+.overlay{position:absolute; inset:0; background:rgba(0,0,0,.4); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .3s var(--ease); z-index:20;}
+.overlay.open{opacity:1; pointer-events:auto;}
+.side-menu{position:absolute; top:0; bottom:0; left:0; width:76%; max-width:280px; background:var(--paper); z-index:21; padding:22px 20px; transform:translateX(-100%); transition:transform .38s var(--ease-soft); display:flex; flex-direction:column; gap:2px;}
+.side-menu.open{transform:translateX(0);}
+.side-menu .logo-badge{margin:4px 0 22px;}
+.menu-item{display:flex; align-items:center; gap:16px; padding:15px 4px; border-bottom:1px solid var(--line); font-weight:700; font-size:14.5px; cursor:pointer; transition:padding-left .2s var(--ease), color .2s ease;}
+.menu-item:hover{padding-left:8px; color:#000;}
+.menu-item svg{width:21px; height:21px; stroke-width:2.2; flex-shrink:0;}
+
+.sheet{position:absolute; left:0; right:0; bottom:0; max-height:72%; background:var(--paper); z-index:22; border-radius:24px 24px 0 0; padding:18px 20px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .4s var(--ease-soft); overflow-y:auto;}
+.sheet.open{transform:translateY(0);}
+.sheet-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.sheet-title{font-family:var(--font-display); font-weight:700; font-size:15px;}
+.sheet-option{display:flex; align-items:center; justify-content:space-between; padding:14px 2px; border-bottom:1px solid var(--line); font-weight:700; font-size:14px; cursor:pointer; transition:padding-left .2s var(--ease);}
+.sheet-option:hover{padding-left:6px;}
+.sheet-option .check{width:16px; height:16px; opacity:0; transition:opacity .2s ease, transform .2s var(--ease); transform:scale(.6);}
+.sheet-option.active .check{opacity:1; transform:scale(1);}
+
+.progress-dots{display:flex; gap:6px; margin:4px 0 20px;}
+.progress-dot{flex:1; height:4px; border-radius:999px; background:var(--line); transition:background .3s ease;}
+.progress-dot.active{background:var(--ink);}
+.form-row{display:flex; align-items:center; justify-content:space-between; padding:14px 2px; border-bottom:1px solid var(--line); cursor:pointer; transition:padding-left .2s var(--ease);}
+.form-row:hover{padding-left:4px;}
+.form-row.disabled{opacity:.4; cursor:default;}
+.form-row.disabled:hover{padding-left:2px;}
+.form-row-label{font-weight:700; font-size:13.5px;}
+.form-row-value{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:700;}
+.form-row-value svg{width:14px; height:14px;}
+.field-label{font-weight:800; font-size:11.5px; letter-spacing:.05em; color:var(--muted); margin:22px 0 8px;}
+.field-label:first-of-type{margin-top:4px;}
+.field-input{width:100%; border:2.2px solid var(--line); border-radius:16px; padding:14px 16px; font-size:14px; font-family:inherit; outline:none; background:var(--paper); color:var(--ink); transition:border-color .2s ease, box-shadow .2s ease;}
+.field-input:focus{border-color:var(--ink); box-shadow:0 0 0 3px rgba(10,10,10,.06);}
+textarea.field-input{resize:vertical; min-height:80px; line-height:1.4;}
+.chip-toggle-row{display:flex; gap:8px; flex-wrap:wrap;}
+.chip-toggle{border:2.2px solid var(--line); border-radius:999px; padding:11px 18px; font-size:13px; font-weight:700; cursor:pointer; background:var(--paper); font-family:inherit; transition:background .2s var(--ease), color .2s var(--ease), border-color .2s ease, transform .2s var(--ease);}
+.chip-toggle:hover{transform:translateY(-1px);}
+.chip-toggle.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.service-input-row{display:flex; gap:8px; margin-bottom:8px; align-items:center;}
+.service-input-row .field-input{flex:1;}
+.remove-btn{width:32px; height:32px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:border-color .2s ease, transform .2s var(--ease);}
+.remove-btn:hover{border-color:var(--ink); transform:rotate(90deg);}
+.remove-btn svg{width:14px; height:14px;}
+.add-link-btn{font-weight:700; font-size:13px; color:var(--ink); background:none; border:none; padding:8px 0; cursor:pointer; display:flex; align-items:center; gap:6px; font-family:inherit; transition:gap .2s var(--ease), opacity .2s ease;}
+.add-link-btn:hover{gap:10px; opacity:.75;}
+.toggle-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:6px 0 16px;}
+.toggle-switch{width:52px; height:30px; border-radius:999px; background:var(--line); position:relative; cursor:pointer; flex-shrink:0; transition:background .25s var(--ease);}
+.toggle-switch.on{background:var(--ink);}
+.toggle-knob{position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%; background:var(--paper); transition:left .28s var(--ease-soft); box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle-switch.on .toggle-knob{left:24px;}
+.review-block{border:1.5px solid var(--line); border-radius:var(--radius-md); padding:6px 16px; margin-bottom:14px;}
+.review-row{display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:12.5px;}
+.review-row:last-child{border-bottom:none;}
+.review-row-label{color:var(--muted); flex-shrink:0;}
+.review-row-value{font-weight:700; text-align:right;}
+.note-text{font-size:12px; color:var(--muted); line-height:1.5;}
+.success-wrap{text-align:center; padding:70px 10px 20px; animation:fadeIn .6s var(--ease) both;}
+.success-icon{width:72px; height:72px; border-radius:50%; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; animation:popIn .6s var(--ease) .1s both;}
+.success-icon svg{width:32px; height:32px;}
+.success-title{font-family:var(--font-display); font-weight:700; font-size:17px; margin-bottom:8px;}
+.success-text{font-size:13px; color:var(--muted); line-height:1.5; max-width:260px; margin:0 auto;}
+
+.toast{position:absolute; left:50%; bottom:26px; transform:translate(-50%,12px); background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:999px; font-size:12.5px; font-weight:700; opacity:0; pointer-events:none; transition:all .35s var(--ease-soft); z-index:30; white-space:nowrap; max-width:88%; text-align:center;}
+.toast.show{opacity:1; transform:translate(-50%,0);}
+
+
+/* ---------- admin.html: доп. стили ---------- */
+body{ background:var(--backdrop); }
+.toast{ position:fixed !important; }
+.admin-shell{
+  position:relative; width:100%; max-width:980px; margin:32px auto;
+  background:var(--paper); border-radius:var(--radius-lg); box-shadow:var(--shadow);
+  padding:26px 30px 50px;
+}
+@media(max-width:680px){
+  .admin-shell{ margin:0; border-radius:0; padding:18px 16px 40px; box-shadow:none; }
+  body{ padding:0; }
+  .field-row-2{ grid-template-columns:1fr !important; }
+}
+.admin-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; gap:12px; flex-wrap:wrap; }
+.admin-header-left{ display:flex; align-items:center; gap:14px; }
+.admin-header-left .logo-badge{ margin:0; width:56px; height:56px; outline-offset:4px; flex-shrink:0; }
+.admin-header-title{ font-family:var(--font-display); font-weight:800; font-size:19px; }
+.logout-link{ font-size:12.5px; font-weight:700; color:var(--muted); background:none; border:none; text-decoration:underline; cursor:pointer; font-family:inherit; }
+.logout-link:hover{ color:var(--ink); }
+
+.admin-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; border-bottom:1px solid var(--line); padding-bottom:16px; }
+.admin-tab{ padding:9px 16px; border-radius:999px; background:var(--paper-soft); font-weight:700; font-size:13px; cursor:pointer; border:2px solid transparent; transition:all .2s ease; user-select:none; }
+.admin-tab:hover{ background:var(--backdrop); }
+.admin-tab.active{ background:var(--ink); color:var(--paper); }
+
+.admin-toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.admin-toolbar select, .admin-toolbar input[type=text]{
+  border:2.2px solid var(--line); border-radius:14px; padding:10px 14px; font-family:inherit; font-size:13.5px; background:var(--paper); color:var(--ink);
+}
+.btn-small{ border:2px solid var(--ink); background:var(--ink); color:var(--paper); border-radius:14px; padding:9px 16px; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit; }
+.btn-small.ghost{ background:var(--paper); color:var(--ink); }
+.btn-small:hover{ opacity:.85; }
+
+.row-list{ display:flex; flex-direction:column; gap:10px; }
+.admin-row{ display:flex; align-items:center; justify-content:space-between; gap:14px; border:1.5px solid var(--line); border-radius:18px; padding:14px 16px; flex-wrap:wrap; }
+.admin-row-main{ min-width:0; flex:1; }
+.admin-row-name{ font-weight:800; font-size:14.5px; }
+.admin-row-meta{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+.admin-row-badges{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.mini-badge{ font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; background:var(--paper-soft); text-transform:uppercase; letter-spacing:.3px; }
+.mini-badge.on{ background:var(--ink); color:var(--paper); }
+.admin-row-actions{ display:flex; gap:8px; flex-shrink:0; }
+.btn-tiny{ border:1.5px solid var(--ink); background:var(--paper); border-radius:12px; padding:7px 12px; font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; }
+.btn-tiny:hover{ background:var(--ink); color:var(--paper); }
+.btn-tiny.danger{ border-color:#c0392b; color:#c0392b; }
+.btn-tiny.danger:hover{ background:#c0392b; color:var(--paper); }
+
+.stat-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:26px; }
+.stat-card{ background:var(--paper-soft); border-radius:18px; padding:16px; }
+.stat-num{ font-family:var(--font-display); font-size:26px; font-weight:800; line-height:1; }
+.stat-label{ font-size:11px; color:var(--muted); margin-top:6px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+
+.data-table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:10px; }
+.data-table th{ text-align:left; padding:8px 10px; border-bottom:2px solid var(--line); font-size:11px; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.data-table td{ padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+
+.modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100; display:none; align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 16px; }
+.modal-overlay.open{ display:flex; }
+.admin-modal{ background:var(--paper); border-radius:24px; max-width:560px; width:100%; padding:26px 26px 30px; }
+.modal-title{ font-family:var(--font-display); font-weight:800; font-size:18px; margin-bottom:6px; }
+.field-row-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.toggle-row{ display:flex; align-items:center; gap:10px; padding:8px 0; font-size:13.5px; font-weight:600; }
+.csv-help{ background:var(--paper-soft); border-radius:16px; padding:16px; font-size:12.5px; line-height:1.7; margin-bottom:16px; }
+.csv-help code{ background:var(--paper); padding:1px 6px; border-radius:5px; }
+
+/* статистика и реклама */
+.section-title{ font-family:var(--font-display); font-weight:700; font-size:15px; margin:30px 0 12px; }
+.section-hint{ font-size:12px; color:var(--muted); margin:-6px 0 12px; line-height:1.5; }
+.stat-card .stat-sub{ font-size:11px; color:var(--muted); margin-top:4px; }
+.bar-chart{ display:flex; align-items:flex-end; gap:2px; height:140px; padding-top:8px; border-bottom:1.5px solid var(--line); }
+.bar-chart div{ flex:1; background:var(--ink); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+.bar-chart div.zero{ background:var(--line); }
+.bar-chart div:hover{ opacity:.7; }
+.bar-legend{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:5px; }
+.chip-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.chip{ padding:7px 13px; border-radius:999px; background:var(--paper-soft); font-weight:700; font-size:12px; cursor:pointer; border:none; font-family:inherit; color:var(--ink); }
+.chip.active{ background:var(--ink); color:var(--paper); }
+.hbar-row{ display:grid; grid-template-columns:minmax(110px, 34%) 1fr auto; gap:10px; align-items:center; padding:6px 0; font-size:12.5px; }
+.hbar-track{ background:var(--paper-soft); border-radius:6px; height:14px; overflow:hidden; }
+.hbar-fill{ background:var(--ink); height:100%; border-radius:6px; }
+.hbar-num{ text-align:right; font-weight:800; }
+.two-col{ display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+@media(max-width:680px){ .two-col{ grid-template-columns:1fr; gap:0; } }
+.table-wrap{ overflow-x:auto; }
+.data-table td.num, .data-table th.num{ text-align:right; white-space:nowrap; }
+.link-code{ font-family:ui-monospace, Menlo, monospace; font-size:11.5px; background:var(--paper-soft); padding:3px 7px; border-radius:6px; word-break:break-all; }
+.ref-form{ background:var(--paper-soft); border-radius:18px; padding:4px 16px 18px; margin-bottom:10px; }
+.ref-form .field-input{ background:var(--paper); }
+.muted{ color:var(--muted); }
+/* кружок загрузки — вместо слов "Загрузка…" во всей админке */
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loader{ display:flex; justify-content:center; align-items:center; padding:28px 0; width:100%; }
+.spinner{ width:26px; height:26px; border:2.5px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite; flex-shrink:0; }
+.btn-small .spinner, .btn-full .spinner{ width:14px; height:14px; border-width:2px; border-color:rgba(255,255,255,.35); border-top-color:#fff; display:inline-block; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="admin-shell" id="adminShell">
+
+  <div id="loginScreen">
+    <div class="admin-header">
+      <div class="admin-header-left">
+        <div class="logo-badge"><span>КРУГ</span></div>
+        <div class="admin-header-title">Админ-панель</div>
+      </div>
+    </div>
+    <div id="login-loading"><div class="loader"><div class="spinner"></div></div></div>
+    <div id="login-telegram" style="display:none;">
+      <div class="csv-help">Вход только для владельца КРУГ. Нажмите кнопку ниже и подтвердите вход в Telegram.</div>
+      <div id="tg-login-widget" style="min-height:48px;"></div>
+    </div>
+    <div id="login-password" style="display:none;">
+      <div class="field-label">ЛОГИН</div>
+      <input class="field-input" type="text" id="admin-login-username" placeholder="Логин" autocomplete="username">
+      <div class="field-label">ПАРОЛЬ</div>
+      <input class="field-input" type="password" id="admin-login-password" placeholder="Пароль" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitAdminLogin()">
+      <button class="btn-full" style="margin-top:14px;" onclick="submitAdminLogin()">Войти</button>
+      <div class="csv-help" style="margin-top:16px;">Вход через Telegram пока не включён. Чтобы включить его и отключить вход по паролю, задайте на сервере переменную ADMIN_TELEGRAM_IDS.</div>
+    </div>
+    <div id="login-status" class="csv-help" style="display:none; margin-top:14px;"></div>
+  </div>
+
+  <div id="adminMain" style="display:none;">
+    <div class="admin-header">
+      <div class="admin-header-left">
+        <div class="logo-badge"><span>КРУГ</span></div>
+        <div class="admin-header-title">Админ-панель</div>
+      </div>
+      <button class="logout-link" onclick="adminLogout()">Выйти</button>
+    </div>
+
+    <div class="admin-tabs">
+      <div class="admin-tab active" data-tab="pending" onclick="switchTab('pending')">Заявки</div>
+      <div class="admin-tab" data-tab="all" onclick="switchTab('all')">Все анкеты</div>
+      <div class="admin-tab" data-tab="import" onclick="switchTab('import')">Импорт CSV</div>
+      <div class="admin-tab" data-tab="catalog" onclick="switchTab('catalog')">Категории и города</div>
+      <div class="admin-tab" data-tab="stats" onclick="switchTab('stats')">Статистика</div>
+      <div class="admin-tab" data-tab="referrals" onclick="switchTab('referrals')">Реклама</div>
+      <div class="admin-tab" data-tab="prices" onclick="switchTab('prices')">Цены</div>
+      <div class="admin-tab" data-tab="broadcast" onclick="switchTab('broadcast')">Рассылка</div>
+      <div class="admin-tab" data-tab="backup" onclick="switchTab('backup')">Бэкапы</div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-pending">
+      <div class="list-title">ЗАЯВКИ НА ПРОВЕРКЕ</div>
+      <div id="admin-items"></div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-all" style="display:none;">
+      <div class="admin-toolbar">
+        <select id="all-status-filter" onchange="loadAllSpecialists()">
+          <option value="">Все статусы</option>
+          <option value="pending">На проверке</option>
+          <option value="published">Опубликовано</option>
+          <option value="rejected">Отклонено</option>
+        </select>
+        <input type="text" id="all-search" placeholder="Поиск по имени/роли, № анкеты, username или Telegram ID заявителя" onkeydown="if(event.key==='Enter') loadAllSpecialists()">
+        <button class="btn-small ghost" onclick="loadAllSpecialists()">Найти</button>
+        <button class="btn-small" onclick="openEditModal(null)">+ Добавить анкету</button>
+      </div>
+      <div class="row-list" id="all-items"></div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-import" style="display:none;">
+      <div class="csv-help">
+        Загрузите CSV со специалистами. Если указанные страна/город/категория/подкатегория ещё не существуют — они будут созданы автоматически, анкета привяжется к ним.<br><br>
+        Обязательные колонки в заголовке: <code>country, city, category, subcategory, name, role</code>.<br>
+        Необязательные: <code>category_icon, about, services, contactsTelegram, contactsInstagram, contactsPhone, contactsWebsite, locationAddress, status, verified, pro, boosted, online</code>.<br><br>
+        В колонке <code>services</code> перечисляйте услуги через вертикальную черту: <code>Маникюр|Педикюр</code>.<br>
+        В <code>verified</code>/<code>pro</code>/<code>boosted</code>/<code>online</code> (работает онлайн по всей стране) пишите <code>да</code> или <code>нет</code>. Если не указать <code>status</code> — анкета сразу публикуется.
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <button class="btn-small ghost" onclick="downloadCsvTemplate()">Скачать пример CSV</button>
+      </div>
+      <input type="file" accept=".csv,text/csv" id="csv-file-input">
+      <button class="btn-full" style="margin-top:14px;" onclick="uploadCsv()">Загрузить</button>
+      <div id="csv-result" style="margin-top:18px;"></div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-catalog" style="display:none;">
+      <div class="list-title">КАТЕГОРИИ</div>
+      <div class="row-list" id="catalog-categories"></div>
+      <div class="list-title" style="margin-top:26px;">ГОРОДА</div>
+      <div class="row-list" id="catalog-cities"></div>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <input class="field-input" style="width:170px;" id="new-city-label" placeholder="Название города">
+        <input class="field-input" style="width:150px;" id="new-city-country" placeholder="Страна">
+        <button class="btn-tiny" onclick="createCity()">Добавить город</button>
+      </div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-stats" style="display:none;">
+      <div class="admin-toolbar">
+        <select id="stats-period" onchange="loadAnalytics()">
+          <option value="7">За 7 дней</option>
+          <option value="30" selected>За 30 дней</option>
+          <option value="90">За 90 дней</option>
+          <option value="365">За год</option>
+        </select>
+        <button class="btn-small ghost" onclick="loadStats()">Обновить</button>
+      </div>
+      <div id="analytics-body"></div>
+      <div class="section-title">Каталог и деньги (всё время)</div>
+      <div class="stat-grid" id="stats-grid"></div>
+      <div class="list-title">ТОП КАТЕГОРИЙ</div>
+      <table class="data-table" id="stats-top-categories"></table>
+      <div class="list-title" style="margin-top:20px;">ТОП ГОРОДОВ</div>
+      <table class="data-table" id="stats-top-cities"></table>
+      <div class="list-title" style="margin-top:26px;">ПОЛЬЗОВАТЕЛИ</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="stats-users-table"></table>
+      </div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-referrals" style="display:none;">
+      <div class="csv-help">
+        Создайте отдельную ссылку под каждый канал, чат или рекламный пост и разместите её в рекламе.
+        Здесь будет видно, сколько людей перешло по каждой ссылке, сколько из них новые, сколько вернулись
+        на следующий день и связались со специалистами. Если указать стоимость рекламы, посчитается цена одного нового пользователя.<br>
+        Новым считается человек, который открыл КРУГ впервые именно по этой ссылке. Переходы уже знакомых пользователей тоже считаются, но в «Переходы», а не в «Новые».
+      </div>
+      <div class="ref-form">
+        <div class="field-row-2">
+          <div><div class="field-label">НАЗВАНИЕ *</div><input class="field-input" id="ref-name" maxlength="100" placeholder="Например: Пост в «Болгария для своих», май"></div>
+          <div><div class="field-label">ГДЕ РАЗМЕЩЕНА</div><input class="field-input" id="ref-channel" maxlength="200" placeholder="@канал или название чата"></div>
+        </div>
+        <div class="field-row-2">
+          <div><div class="field-label">СТОИМОСТЬ РЕКЛАМЫ</div>
+            <div style="display:flex; gap:8px;">
+              <input class="field-input" id="ref-cost" inputmode="decimal" placeholder="0">
+              <select class="field-input" id="ref-currency" style="width:110px;">
+                <option>EUR</option><option>PLN</option><option>BGN</option><option>USD</option><option>UAH</option><option>RUB</option><option>Stars</option>
+              </select>
+            </div>
+          </div>
+          <div><div class="field-label">СРАЗУ ОТКРЫТЬ АНКЕТУ №</div><input class="field-input" id="ref-target" inputmode="numeric" placeholder="Необязательно, например 100000000042"></div>
+        </div>
+        <div class="field-row-2">
+          <div><div class="field-label">КОД В ССЫЛКЕ</div><input class="field-input" id="ref-code" maxlength="40" placeholder="Необязательно — сделаем из названия"></div>
+          <div><div class="field-label">ЗАМЕТКА</div><input class="field-input" id="ref-note" maxlength="1000" placeholder="Необязательно"></div>
+        </div>
+        <button class="btn-small" style="margin-top:16px;" onclick="createReferral()">Создать ссылку</button>
+      </div>
+      <div class="admin-toolbar" style="margin-top:18px;">
+        <label class="toggle-row" style="padding:0;"><input type="checkbox" id="ref-show-archived" onchange="renderReferrals()"> Показывать архив</label>
+      </div>
+      <div class="table-wrap"><table class="data-table" id="ref-table"></table></div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-prices" style="display:none;">
+      <div class="list-title">ЦЕНЫ (В STARS)</div>
+      <div class="csv-help">Изменения применяются сразу ко всем новым покупкам PRO и буста. На уже купленные подписки не влияет.</div>
+      <div class="field-label">PRO-ПОДПИСКА, 1 МЕСЯЦ</div>
+      <input class="field-input" style="max-width:220px;" type="number" min="1" id="price-pro">
+      <div class="field-label">БУСТ, 7 ДНЕЙ</div>
+      <input class="field-input" style="max-width:220px;" type="number" min="1" id="price-boost7">
+      <div class="field-label">БУСТ, 30 ДНЕЙ</div>
+      <input class="field-input" style="max-width:220px;" type="number" min="1" id="price-boost30">
+      <button class="btn-full" style="margin-top:16px; max-width:220px;" onclick="savePrices()">Сохранить цены</button>
+    </div>
+
+    <div class="admin-tab-content" id="tab-backup" style="display:none;">
+      <div class="list-title">РЕЗЕРВНЫЕ КОПИИ</div>
+      <div class="csv-help">
+        Раз в сутки сервер сам делает полную копию базы (анкеты, фото, пользователи, оплаты, статистика) и присылает её файлом в ваш служебный чат с ботом.
+        Храните эти сообщения и никому не пересылайте файлы: внутри личные данные пользователей.
+        Если с базой что-то случится, из такого файла её можно восстановить целиком.
+      </div>
+      <div id="backup-status" class="stat-grid"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn-small" id="backup-run-btn" onclick="runBackupNow()">Сделать копию сейчас</button>
+        <button class="btn-small ghost" onclick="downloadSpecialistsCsv()">Скачать все анкеты (CSV)</button>
+      </div>
+      <div class="csv-help" style="margin-top:16px;">
+        <b>Сделать копию сейчас</b> — полезно перед большими изменениями. Копия придёт в Telegram через несколько секунд.<br>
+        <b>Скачать все анкеты</b> — простой файл для Excel или Google Таблиц. Его можно загрузить обратно во вкладке «Импорт CSV». В нём нет фото, владельцев анкет и статистики: они есть только в полной копии.
+      </div>
+    </div>
+
+    <div class="admin-tab-content" id="tab-broadcast" style="display:none;">
+      <div class="list-title">РАССЫЛКА ВСЕМ ПОЛЬЗОВАТЕЛЯМ</div>
+      <div class="csv-help">Сообщение придёт в бота каждому, кто хотя бы раз открывал приложение. Отправка не мгновенная — подождите, страница покажет результат сама.</div>
+      <textarea class="field-input" id="broadcast-text" rows="5" placeholder="Текст сообщения…" style="resize:vertical;"></textarea>
+      <button class="btn-full" style="margin-top:12px; max-width:220px;" id="broadcast-btn" onclick="sendBroadcast()">Отправить всем</button>
+      <div class="csv-help" id="broadcast-result" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editModalOverlay">
+  <div class="admin-modal">
+    <div class="modal-title" id="edit-modal-title">Анкета</div>
+    <div id="edit-modal-body"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="infoModalOverlay">
+  <div class="admin-modal" style="max-width:760px;">
+    <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+      <div class="modal-title" id="info-modal-title">—</div>
+      <button class="btn-tiny" onclick="closeInfoModal()">Закрыть</button>
+    </div>
+    <div id="info-modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ---------- базовая настройка ---------- */
+const API_BASE = 'https://krug-backend-production.up.railway.app';
+let adminToken = sessionStorage.getItem('krugAdminToken') || null;
+let currentTab = 'pending';
+let allSpecialists = [];
+let catalogCategories = [];
+let catalogCities = [];
+let editingSpecId = null;
+const CONTACT_ORDER = ['telegram','phone','instagram','website'];
+const CONTACT_LABELS = {telegram:'Telegram', phone:'Телефон', instagram:'Instagram', website:'Сайт'};
+const CHECK = '<path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+const ICONS = { briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/>' };
+const VALID_ICONS = ['home','sparkle','gear','doc','cap','cup','car','box','users','dumbbell','smiley','paw','building','briefcase','gift','heart'];
+
+async function apiRequest(path, options){
+  const res = await fetch(API_BASE + path, options || {});
+  if(!res.ok){
+    let err = {};
+    try { err = await res.json(); } catch(e){}
+    throw new Error(err.error || ('Ошибка сервера: ' + path));
+  }
+  if(res.status === 204) return null;
+  return res.json();
+}
+function authHeaders(extra){
+  return Object.assign({'Authorization': 'Bearer ' + adminToken}, extra || {});
+}
+function mapApiSpecialist(s){
+  return {
+    id: s.id, name: s.name, role: s.role, about: s.about,
+    services: s.services || [],
+    contacts: {
+      telegram: s.contactsTelegram || undefined,
+      instagram: s.contactsInstagram || undefined,
+      phone: s.contactsPhone || undefined,
+      website: s.contactsWebsite || undefined
+    },
+    location: s.locationAddress ? {address: s.locationAddress} : null,
+    catId: s.categoryId, subcatId: s.subcategoryId, cityId: s.cityId,
+    verified: !!s.verified,
+    pro: !!s.pro,
+    status: s.status,
+    worksOnline: !!s.worksOnline,
+    extraSubcategories: Array.isArray(s.extraSubcategories) ? s.extraSubcategories : [],
+    telegramUserId: s.telegramUserId || null,
+    pendingChanges: s.pendingChanges || null,
+    photoFileId: s.photoFileId || null,
+    publicId: s.publicId, submitter: s.submitter || null, createdAt: s.createdAt
+  };
+}
+function escapeAttr(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- логин ---------- */
+// Сервер сообщает, какой вход включён: через Telegram (основной) или старый
+// по паролю (только пока не задан список Telegram-аккаунтов владельца).
+function showLoginStatus(html){
+  const el = document.getElementById('login-status');
+  el.innerHTML = html || '';
+  el.style.display = html ? 'block' : 'none';
+}
+async function loadLoginConfig(){
+  document.getElementById('login-loading').style.display = 'block';
+  document.getElementById('login-telegram').style.display = 'none';
+  document.getElementById('login-password').style.display = 'none';
+  showLoginStatus('');
+  let config;
+  try {
+    config = await apiRequest('/api/admin/login/config');
+  } catch(e){
+    document.getElementById('login-loading').style.display = 'none';
+    showLoginStatus(`Не удалось связаться с сервером. <button class="btn-tiny" onclick="loadLoginConfig()">Повторить</button>`);
+    return;
+  }
+  document.getElementById('login-loading').style.display = 'none';
+  if(config.telegram){
+    document.getElementById('login-telegram').style.display = 'block';
+    mountTelegramWidget(config.botUsername);
+  } else {
+    document.getElementById('login-password').style.display = 'block';
+  }
+}
+// Официальная кнопка Telegram Login. Работает только на домене, который привязан
+// к боту в @BotFather командой /setdomain.
+function mountTelegramWidget(botUsername){
+  const box = document.getElementById('tg-login-widget');
+  if(box.dataset.mounted) return;
+  box.dataset.mounted = '1';
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://telegram.org/js/telegram-widget.js?22';
+  script.setAttribute('data-telegram-login', botUsername);
+  script.setAttribute('data-size', 'large');
+  script.setAttribute('data-radius', '14');
+  script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+  // Разрешение боту писать владельцу — для уведомлений о каждом входе в админку
+  script.setAttribute('data-request-access', 'write');
+  script.onerror = () => showLoginStatus('Не удалось загрузить кнопку Telegram. Проверьте интернет и обновите страницу.');
+  box.appendChild(script);
+}
+async function onTelegramAuth(user){
+  showLoginStatus('<div class="loader"><div class="spinner"></div></div>');
+  try {
+    const res = await fetch(API_BASE + '/api/admin/login/telegram', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(user)
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      showLoginStatus(escapeAttr(data.error || 'Не удалось войти')
+        + (data.telegramId ? `<br><br>Ваш Telegram ID: <b>${escapeAttr(data.telegramId)}</b>. Если это аккаунт владельца, добавьте этот номер в переменную ADMIN_TELEGRAM_IDS в Railway.` : ''));
+      return;
+    }
+    showLoginStatus('');
+    adminToken = data.token;
+    sessionStorage.setItem('krugAdminToken', adminToken);
+    await afterLogin();
+  } catch(e){
+    showLoginStatus('Не удалось связаться с сервером. Попробуйте ещё раз.');
+  }
+}
+async function submitAdminLogin(){
+  const username = document.getElementById('admin-login-username').value.trim();
+  const password = document.getElementById('admin-login-password').value;
+  try {
+    const res = await apiRequest('/api/admin/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    adminToken = res.token;
+    sessionStorage.setItem('krugAdminToken', adminToken);
+    await afterLogin();
+  } catch(e) {
+    showToast(e.message || 'Неверный логин или пароль');
+  }
+}
+async function afterLogin(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminMain').style.display = 'block';
+  await loadCatalogLists();
+  switchTab('pending');
+}
+function adminLogout(){
+  adminToken = null;
+  sessionStorage.removeItem('krugAdminToken');
+  document.getElementById('adminMain').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'block';
+  document.getElementById('admin-login-username').value = '';
+  document.getElementById('admin-login-password').value = '';
+  loadLoginConfig();
+}
+function sessionExpired(){
+  showToast('Сессия истекла, войдите снова');
+  adminLogout();
+}
+
+/* ---------- вкладки ---------- */
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.admin-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  document.querySelectorAll('.admin-tab-content').forEach(el => el.style.display = 'none');
+  document.getElementById('tab-' + tab).style.display = 'block';
+  if(tab === 'pending') loadAdminPending();
+  if(tab === 'all') loadAllSpecialists();
+  if(tab === 'catalog') loadCatalog();
+  if(tab === 'stats') loadStats();
+  if(tab === 'referrals') loadReferrals();
+  if(tab === 'backup') loadBackupStatus();
+  if(tab === 'prices') loadPrices();
+}
+
+/* ---------- заявки на проверке ---------- */
+let adminPending = [];
+async function loadAdminPending(){
+  document.getElementById('admin-items').innerHTML = loadingHtml();
+  try {
+    const pending = await apiRequest('/api/admin/pending', {headers: authHeaders()});
+    adminPending = pending.map(mapApiSpecialist);
+    renderAdminScreen();
+  } catch(e) {
+    sessionExpired();
+  }
+}
+const FIELD_LABELS = {
+  name: 'Имя', about: 'О себе', services: 'Услуги',
+  contactsTelegram: 'Telegram', contactsInstagram: 'Instagram', contactsPhone: 'Телефон', contactsWebsite: 'Сайт',
+  locationAddress: 'Адрес', cityId: 'Город', photoFileId: 'Фото',
+  worksOnline: 'Онлайн по стране', extraSubcategories: 'Доп. подкатегории (PRO)',
+};
+function subcatLabelById(id){
+  for(const c of catalogCategories){
+    const sc = (c.subcategories || []).find(x => x.id === id);
+    if(sc) return sc.label;
+  }
+  return id;
+}
+function oldDiffValue(s, key){
+  if(key === 'services') return (s.services||[]).join(', ') || '—';
+  if(key === 'name') return s.name || '—';
+  if(key === 'about') return s.about || '—';
+  if(key === 'contactsTelegram') return s.contacts.telegram || '—';
+  if(key === 'contactsInstagram') return s.contacts.instagram || '—';
+  if(key === 'contactsPhone') return s.contacts.phone || '—';
+  if(key === 'contactsWebsite') return s.contacts.website || '—';
+  if(key === 'locationAddress') return s.location ? s.location.address : '—';
+  if(key === 'cityId'){ const c = catalogCities.find(x => x.id === s.cityId); return c ? c.label : (s.cityId || '—'); }
+  if(key === 'photoFileId') return s.photoFileId ? '(текущее фото)' : '—';
+  if(key === 'worksOnline') return s.worksOnline ? 'да' : 'нет';
+  if(key === 'extraSubcategories') return s.extraSubcategories.map(subcatLabelById).join(', ') || '—';
+  return '—';
+}
+function newDiffValue(pc, key){
+  const v = pc[key];
+  if(key === 'services') return (v||[]).join(', ') || '—';
+  if(key === 'cityId'){ const c = catalogCities.find(x => x.id === v); return c ? c.label : (v || '—'); }
+  if(key === 'photoFileId') return v ? '(новое фото, см. превью ниже)' : '—';
+  if(key === 'worksOnline') return v ? 'да' : 'нет';
+  if(key === 'extraSubcategories') return (v || []).map(subcatLabelById).join(', ') || '—';
+  return v || '—';
+}
+function pendingChangesHtml(s){
+  if(!s.pendingChanges) return '';
+  const keys = Object.keys(s.pendingChanges);
+  // Языки анкет больше не используются — старые правки с ними не показываем
+  const rows = keys.filter(k => k !== 'photoFileId' && k !== 'langs').map(k => `
+    <div class="admin-detail-row"><span>${FIELD_LABELS[k]||k}</span><span>«${escapeAttr(oldDiffValue(s,k))}» → «${escapeAttr(newDiffValue(s.pendingChanges,k))}»</span></div>
+  `).join('');
+  const photoRow = s.pendingChanges.photoFileId ? `
+    <div class="admin-detail-row"><span>Фото</span><span>Загружено новое — превью ниже</span></div>
+    <img data-pending-photo="${s.id}" style="max-width:110px; border-radius:14px; display:block; margin-top:8px;" alt="Фото на проверке">
+  ` : '';
+  return `
+    <div class="mini-badge on" style="margin-bottom:8px;">Правка анкеты</div>
+    ${rows}
+    ${photoRow}
+  `;
+}
+function adminCardHtml(s){
+  const cat = catalogCategories.find(c => c.id === s.catId);
+  const sub = cat ? (cat.subcategories||[]).find(x => x.id === s.subcatId) : null;
+  const contactsList = CONTACT_ORDER.filter(t => s.contacts[t]).map(t => `${CONTACT_LABELS[t]}: ${escapeAttr(s.contacts[t])}`).join(' · ') || '—';
+  const city = catalogCities.find(c => c.id === s.cityId);
+  // Фото, приложенное к новой анкете при подаче (публично его пока не видно)
+  const newPhoto = !s.pendingChanges && s.status !== 'published' && s.photoFileId ? `
+    <img data-pending-photo="${s.id}" style="width:90px; height:90px; object-fit:cover; border-radius:50%; display:block; margin-bottom:10px;" alt="Фото анкеты">` : '';
+  return `
+  <div class="spec-card">
+    ${s.pro ? `<div class="mini-badge on" style="margin-bottom:8px;">PRO — проверить в первую очередь</div>` : ''}
+    ${newPhoto}
+    ${pendingChangesHtml(s)}
+    <div class="admin-detail-row"><span>Категория</span><span>${cat ? escapeAttr(cat.label) : escapeAttr(s.catId)} → ${sub ? escapeAttr(sub.label) : escapeAttr(s.subcatId)}</span></div>
+    <div class="admin-detail-row"><span>Имя</span><span>${escapeAttr(s.name)}</span></div>
+    <div class="admin-detail-row"><span>Город</span><span>${city ? escapeAttr(city.label) : '—'}${s.worksOnline ? ' · онлайн по стране' : ''}</span></div>
+    <div class="admin-detail-row"><span>Услуги</span><span>${escapeAttr(s.services.join(', ')) || '—'}</span></div>
+    <div class="admin-detail-row"><span>Контакты</span><span>${contactsList}</span></div>
+    <div class="admin-detail-row"><span>Адрес</span><span>${s.location ? escapeAttr(s.location.address) : 'Без адреса'}</span></div>
+    <div class="admin-detail-row"><span>Заявлено «это я»</span><span>${s.verified ? 'Да, авто-подтверждено по Telegram' : 'Нет'}</span></div>
+    <div class="admin-detail-row"><span>№ анкеты</span><span>${escapeAttr(s.publicId) || '—'}</span></div>
+    <div class="admin-detail-row"><span>Подал</span><span>${s.submitter ? (s.submitter.username ? '@'+escapeAttr(s.submitter.username) : 'без username') + ' (id ' + escapeAttr(s.submitter.id) + ')' : 'неизвестно'}${s.createdAt ? ', ' + fmtDate(s.createdAt) : ''}</span></div>
+    <div class="admin-actions">
+      <button class="btn-reject" onclick="toggleRejectBox(${s.id})">${s.pendingChanges ? 'Отклонить правку' : 'Отклонить'}</button>
+      <button class="btn-approve" onclick="approveSubmission(${s.id})">${s.pendingChanges ? 'Принять правку' : 'Одобрить'}</button>
+    </div>
+    <div class="reject-box" id="reject-box-${s.id}" style="display:none;">
+      <textarea class="field-input" id="reject-reason-${s.id}" placeholder="Причина отказа (покажем заявителю)" style="margin-top:10px; min-height:60px;"></textarea>
+      <button class="btn-full" style="margin-top:8px;" onclick="confirmReject(${s.id})">Подтвердить отказ</button>
+    </div>
+  </div>`;
+}
+async function loadPendingPhotoPreviews(){
+  const imgs = document.querySelectorAll('img[data-pending-photo]');
+  for(const img of imgs){
+    const id = img.getAttribute('data-pending-photo');
+    try {
+      const res = await fetch(API_BASE + `/api/admin/specialists/${id}/pending-photo`, {headers: authHeaders()});
+      if(!res.ok) continue;
+      const blob = await res.blob();
+      img.src = URL.createObjectURL(blob);
+    } catch(e){ /* тихо игнорируем, картинка просто не покажется */ }
+  }
+}
+function renderAdminScreen(){
+  document.getElementById('admin-items').innerHTML = adminPending.length
+    ? adminPending.map(s => adminCardHtml(s)).join('')
+    : `<div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${CHECK}</svg></div>
+        <div class="empty-title">Нет заявок на проверке</div>
+        <div class="empty-text">Новые анкеты появятся здесь сразу после отправки формы «Добавить специалиста».</div>
+      </div>`;
+  loadPendingPhotoPreviews();
+}
+function toggleRejectBox(id){
+  const box = document.getElementById('reject-box-' + id);
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+async function approveSubmission(id){
+  try {
+    await apiRequest(`/api/admin/specialists/${id}/approve`, {method: 'POST', headers: authHeaders()});
+    adminPending = adminPending.filter(s => s.id !== id);
+    renderAdminScreen();
+    showToast('Анкета опубликована');
+  } catch(e) { showToast('Не удалось одобрить анкету'); }
+}
+async function confirmReject(id){
+  const reason = document.getElementById('reject-reason-' + id).value.trim();
+  try {
+    await apiRequest(`/api/admin/specialists/${id}/reject`, {
+      method: 'POST', headers: authHeaders({'Content-Type': 'application/json'}), body: JSON.stringify({reason})
+    });
+    adminPending = adminPending.filter(s => s.id !== id);
+    renderAdminScreen();
+    showToast('Анкета отклонена');
+  } catch(e) { showToast('Не удалось отклонить анкету'); }
+}
+
+/* ---------- все анкеты (полное управление) ---------- */
+function statusLabel(s){
+  return s === 'pending' ? 'На проверке' : s === 'rejected' ? 'Отклонено' : 'Опубликовано';
+}
+async function loadAllSpecialists(){
+  const status = document.getElementById('all-status-filter').value;
+  const search = document.getElementById('all-search').value.trim();
+  const params = new URLSearchParams();
+  if(status) params.set('status', status);
+  if(search) params.set('search', search);
+  document.getElementById('all-items').innerHTML = loadingHtml();
+  try {
+    allSpecialists = await apiRequest('/api/admin/specialists?' + params.toString(), {headers: authHeaders()});
+    renderAllSpecialists();
+  } catch(e) { sessionExpired(); }
+}
+function submitterLine(s){
+  const who = s.submitter
+    ? `${s.submitter.username ? '@' + escapeAttr(s.submitter.username) : 'без username'} (id ${escapeAttr(s.submitter.id)})`
+    : 'неизвестно';
+  return `№ ${escapeAttr(s.publicId)} · Подал: ${who} · ${fmtDate(s.createdAt)}`;
+}
+function renderAllSpecialists(){
+  const el = document.getElementById('all-items');
+  if(!allSpecialists.length){
+    el.innerHTML = `<div class="empty-state"><div class="empty-title">Ничего не найдено</div></div>`;
+    return;
+  }
+  el.innerHTML = allSpecialists.map(s => `
+    <div class="admin-row">
+      ${s.photoFileId ? `<img src="${API_BASE}/api/specialists/${s.id}/photo" style="width:44px; height:44px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">` : ''}
+      <div class="admin-row-main">
+        <div class="admin-row-name">${escapeAttr(s.name)} <span style="font-weight:500; color:var(--muted);">· ${escapeAttr(s.role)}</span></div>
+        <div class="admin-row-meta">${s.city ? escapeAttr(s.city.label) : 'Без города'} · ${s.category ? escapeAttr(s.category.label) : escapeAttr(s.categoryId)} → ${s.subcategory ? escapeAttr(s.subcategory.label) : escapeAttr(s.subcategoryId)}</div>
+        <div class="admin-row-meta" style="margin-top:2px;">${submitterLine(s)}</div>
+        <div class="admin-row-badges">
+          <span class="mini-badge">${statusLabel(s.status)}</span>
+          ${s.pendingChanges ? `<span class="mini-badge on">Правка на проверке</span>` : ''}
+          ${s.verified ? `<span class="mini-badge on">Подтверждён</span>` : ''}
+          ${s.pro ? `<span class="mini-badge on">PRO</span>` : ''}
+          ${s.boosted ? `<span class="mini-badge on">Буст</span>` : ''}
+        </div>
+      </div>
+      <div class="admin-row-actions">
+        <button class="btn-tiny" onclick="openSpecialistStats(${s.id})">Статистика</button>
+        <button class="btn-tiny" onclick="openEditModal(${s.id})">Изменить</button>
+        <button class="btn-tiny danger" onclick="deleteSpecialist(${s.id})">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+}
+async function deleteSpecialist(id){
+  if(!confirm('Удалить анкету безвозвратно? Это действие нельзя отменить.')) return;
+  try {
+    await apiRequest(`/api/admin/specialists/${id}`, {method: 'DELETE', headers: authHeaders()});
+    allSpecialists = allSpecialists.filter(s => s.id !== id);
+    renderAllSpecialists();
+    showToast('Анкета удалена');
+  } catch(e) { showToast('Не удалось удалить анкету'); }
+}
+
+/* ---------- модальное окно редактирования/создания ---------- */
+function openEditModal(id){
+  editingSpecId = id;
+  const s = id ? allSpecialists.find(x => x.id === id) : null;
+  document.getElementById('edit-modal-title').textContent = id ? 'Редактировать анкету' : 'Новая анкета';
+  document.getElementById('edit-modal-body').innerHTML = editFormHtml(s);
+  fillCategorySelect(s ? s.categoryId : null, s ? s.subcategoryId : null);
+  fillCitySelect(s ? s.cityId : null);
+  document.getElementById('editModalOverlay').classList.add('open');
+}
+function closeEditModal(){
+  document.getElementById('editModalOverlay').classList.remove('open');
+}
+function editFormHtml(s){
+  s = s || {};
+  const photoBlock = s.id ? `
+    <div class="field-label">ФОТО</div>
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px;">
+      <img id="ef-photo-preview" src="${API_BASE}/api/specialists/${s.id}/photo" style="width:56px; height:56px; border-radius:50%; object-fit:cover; background:var(--paper-soft);" onerror="this.style.visibility='hidden'">
+      <input type="file" accept="image/*" id="ef-photo-file">
+      <button class="btn-tiny" type="button" onclick="uploadAdminPhoto(${s.id})">Загрузить</button>
+    </div>
+  ` : `<div class="csv-help">Фото можно будет загрузить после того, как анкета будет сохранена.</div>`;
+  return `
+    ${photoBlock}
+    <div class="field-label">ИМЯ</div>
+    <input class="field-input" id="ef-name" value="${escapeAttr(s.name)}">
+    <div class="field-label">СПЕЦИАЛИЗАЦИЯ (ROLE)</div>
+    <input class="field-input" id="ef-role" value="${escapeAttr(s.role)}">
+    <div class="field-row-2">
+      <div><div class="field-label">КАТЕГОРИЯ</div><select class="field-input" id="ef-category" onchange="fillSubcategorySelect(this.value)"></select></div>
+      <div><div class="field-label">ПОДКАТЕГОРИЯ</div><select class="field-input" id="ef-subcategory"></select></div>
+    </div>
+    <div class="field-label">ГОРОД</div>
+    <select class="field-input" id="ef-city"></select>
+    <div class="field-label">О СЕБЕ</div>
+    <textarea class="field-input" id="ef-about" style="min-height:70px;">${escapeAttr(s.about)}</textarea>
+    <div class="field-label">УСЛУГИ (через запятую)</div>
+    <input class="field-input" id="ef-services" value="${escapeAttr((s.services||[]).join(', '))}">
+    <div class="field-row-2">
+      <div><div class="field-label">TELEGRAM</div><input class="field-input" id="ef-telegram" value="${escapeAttr(s.contactsTelegram)}"></div>
+      <div><div class="field-label">ТЕЛЕФОН</div><input class="field-input" id="ef-phone" value="${escapeAttr(s.contactsPhone)}"></div>
+    </div>
+    <div class="field-row-2">
+      <div><div class="field-label">INSTAGRAM</div><input class="field-input" id="ef-instagram" value="${escapeAttr(s.contactsInstagram)}"></div>
+      <div><div class="field-label">САЙТ</div><input class="field-input" id="ef-website" value="${escapeAttr(s.contactsWebsite)}"></div>
+    </div>
+    <div class="field-label">АДРЕС</div>
+    <input class="field-input" id="ef-address" value="${escapeAttr(s.locationAddress)}">
+    <div class="field-label">СТАТУС</div>
+    <select class="field-input" id="ef-status">
+      <option value="pending" ${s.status==='pending'?'selected':''}>На проверке</option>
+      <option value="published" ${(!s.status||s.status==='published')?'selected':''}>Опубликовано</option>
+      <option value="rejected" ${s.status==='rejected'?'selected':''}>Отклонено</option>
+    </select>
+    <div class="toggle-row"><input type="checkbox" id="ef-online" ${s.worksOnline?'checked':''}> <label for="ef-online">Онлайн / по всей стране (видна во всех городах страны)</label></div>
+    <div class="field-label">ДОП. ПОДКАТЕГОРИИ (действуют только с PRO)</div>
+    <select class="field-input" id="ef-extra" multiple style="min-height:110px;">
+      ${catalogCategories.map(c => `<optgroup label="${escapeAttr(c.label)}">${(c.subcategories||[]).map(sc => `<option value="${sc.id}" ${(s.extraSubcategories||[]).includes(sc.id)?'selected':''}>${escapeAttr(sc.label)}</option>`).join('')}</optgroup>`).join('')}
+    </select>
+    <div class="csv-help" style="margin:-4px 0 12px;">Чтобы выбрать несколько — удерживайте Ctrl (на телефоне просто отмечайте).</div>
+    <div class="toggle-row"><input type="checkbox" id="ef-verified" ${s.verified?'checked':''}> <label for="ef-verified">Анкету ведёт специалист (владелец подтверждён)</label></div>
+    <div class="toggle-row"><input type="checkbox" id="ef-pro" ${s.pro?'checked':''}> <label for="ef-pro">PRO</label></div>
+    <div class="toggle-row"><input type="checkbox" id="ef-boosted" ${s.boosted?'checked':''}> <label for="ef-boosted">Буст</label></div>
+    <div class="field-label">TELEGRAM ID ВЛАДЕЛЬЦА</div>
+    <input class="field-input" id="ef-owner-id" value="${escapeAttr(s.telegramUserId)}" placeholder="Например, 123456789">
+    <div class="csv-help" style="margin:-4px 0 12px;">Чтобы передать анкету реальному владельцу — впишите его Telegram ID (он должен хотя бы раз открыть приложение). «Подтверждено» выставится автоматически. Оставьте пустым, чтобы снять владельца.</div>
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button class="btn-full" onclick="saveEditForm()">Сохранить</button>
+      <button class="btn-tiny" onclick="closeEditModal()" style="flex-shrink:0;">Отмена</button>
+    </div>
+  `;
+}
+function fillCategorySelect(selectedId, selectedSubId){
+  const sel = document.getElementById('ef-category');
+  sel.innerHTML = catalogCategories.map(c => `<option value="${c.id}" ${c.id===selectedId?'selected':''}>${c.label}</option>`).join('');
+  fillSubcategorySelect(sel.value, selectedSubId);
+}
+function fillSubcategorySelect(categoryId, selectedSubId){
+  const cat = catalogCategories.find(c => c.id === categoryId);
+  const sel = document.getElementById('ef-subcategory');
+  const subs = cat ? (cat.subcategories || []) : [];
+  sel.innerHTML = subs.map(sc => `<option value="${sc.id}" ${sc.id===selectedSubId?'selected':''}>${sc.label}</option>`).join('');
+}
+function fillCitySelect(selectedId){
+  const sel = document.getElementById('ef-city');
+  sel.innerHTML = '<option value="">Без города</option>' + catalogCities.map(c => `<option value="${c.id}" ${c.id===selectedId?'selected':''}>${c.label} (${c.country})</option>`).join('');
+}
+async function uploadAdminPhoto(id){
+  const input = document.getElementById('ef-photo-file');
+  if(!input.files.length){ showToast('Выберите файл'); return; }
+  const file = input.files[0];
+  try {
+    const bytes = await file.arrayBuffer();
+    const res = await fetch(API_BASE + `/api/admin/specialists/${id}/photo`, {
+      method: 'POST',
+      headers: authHeaders({'Content-Type': file.type || 'image/jpeg'}),
+      body: bytes
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Ошибка сервера');
+    document.getElementById('ef-photo-preview').src = API_BASE + `/api/specialists/${id}/photo?ts=` + Date.now();
+    document.getElementById('ef-photo-preview').style.visibility = 'visible';
+    showToast('Фото загружено');
+  } catch(e){
+    showToast('Не удалось загрузить фото: ' + e.message);
+  }
+}
+async function saveEditForm(){
+  const payload = {
+    name: document.getElementById('ef-name').value.trim(),
+    role: document.getElementById('ef-role').value.trim(),
+    categoryId: document.getElementById('ef-category').value,
+    subcategoryId: document.getElementById('ef-subcategory').value,
+    cityId: document.getElementById('ef-city').value || null,
+    about: document.getElementById('ef-about').value.trim(),
+    services: document.getElementById('ef-services').value.split(',').map(s=>s.trim()).filter(Boolean),
+    contactsTelegram: document.getElementById('ef-telegram').value.trim() || null,
+    contactsPhone: document.getElementById('ef-phone').value.trim() || null,
+    contactsInstagram: document.getElementById('ef-instagram').value.trim() || null,
+    contactsWebsite: document.getElementById('ef-website').value.trim() || null,
+    locationAddress: document.getElementById('ef-address').value.trim() || null,
+    status: document.getElementById('ef-status').value,
+    verified: document.getElementById('ef-verified').checked,
+    pro: document.getElementById('ef-pro').checked,
+    boosted: document.getElementById('ef-boosted').checked,
+    worksOnline: document.getElementById('ef-online').checked,
+    extraSubcategories: Array.from(document.getElementById('ef-extra').selectedOptions).map(o => o.value),
+    telegramUserId: document.getElementById('ef-owner-id').value.trim() || null,
+  };
+  if(!payload.name || !payload.role || !payload.categoryId || !payload.subcategoryId){
+    showToast('Заполните имя, специализацию, категорию и подкатегорию');
+    return;
+  }
+  try {
+    if(editingSpecId){
+      await apiRequest(`/api/admin/specialists/${editingSpecId}`, {
+        method:'PUT', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload)
+      });
+      showToast('Анкета сохранена');
+      closeEditModal();
+      loadAllSpecialists();
+    } else {
+      const created = await apiRequest('/api/admin/specialists', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload)
+      });
+      showToast('Анкета создана — теперь можно добавить фото');
+      await loadAllSpecialists();
+      if(!allSpecialists.find(x => x.id === created.id)) allSpecialists.push(created);
+      openEditModal(created.id);
+    }
+  } catch(e) { showToast('Не удалось сохранить: ' + e.message); }
+}
+
+/* ---------- цены ---------- */
+async function loadPrices(){
+  try {
+    const prices = await apiRequest('/api/admin/prices', {headers: authHeaders()});
+    document.getElementById('price-pro').value = prices.pro_price;
+    document.getElementById('price-boost7').value = prices.boost_price_7;
+    document.getElementById('price-boost30').value = prices.boost_price_30;
+  } catch(e) {
+    sessionExpired();
+  }
+}
+async function savePrices(){
+  const payload = {
+    pro_price: Number(document.getElementById('price-pro').value),
+    boost_price_7: Number(document.getElementById('price-boost7').value),
+    boost_price_30: Number(document.getElementById('price-boost30').value),
+  };
+  if(!payload.pro_price || !payload.boost_price_7 || !payload.boost_price_30){
+    showToast('Заполните все три цены числами больше нуля');
+    return;
+  }
+  try {
+    await apiRequest('/api/admin/prices', {
+      method: 'PUT', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload)
+    });
+    showToast('Цены сохранены');
+  } catch(e) {
+    showToast('Не удалось сохранить: ' + e.message);
+  }
+}
+
+/* ---------- рассылка ---------- */
+async function sendBroadcast(){
+  const text = document.getElementById('broadcast-text').value.trim();
+  if(!text){ showToast('Введите текст сообщения'); return; }
+  if(!confirm('Отправить это сообщение всем пользователям бота?')) return;
+  const btn = document.getElementById('broadcast-btn');
+  const resultEl = document.getElementById('broadcast-result');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  resultEl.textContent = '';
+  try {
+    const result = await apiRequest('/api/admin/broadcast', {
+      method: 'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({text})
+    });
+    resultEl.textContent = `Готово: доставлено ${result.sent} из ${result.total}` + (result.failed ? `, не доставлено ${result.failed} (бот заблокирован или нет разрешения писать)` : '');
+    document.getElementById('broadcast-text').value = '';
+  } catch(e) {
+    resultEl.textContent = 'Не удалось отправить: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Отправить всем';
+  }
+}
+
+/* ---------- импорт CSV ---------- */
+function downloadCsvTemplate(){
+  const header = 'country,city,category,category_icon,subcategory,name,role,about,services,contactsTelegram,contactsInstagram,contactsPhone,contactsWebsite,locationAddress,status,verified,pro,boosted,online';
+  const example = 'Bulgaria,София,Красота и уход,sparkle,Маникюр/педикюр,Мария И.,Маникюр/педикюр,Работаю на дому,Классический маникюр|Покрытие гель-лаком,@maria_nails,,+359881112233,,ул. Витоша 1,published,да,нет,нет,нет';
+  const blob = new Blob(['\ufeff' + header + '\n' + example + '\n'], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'krug-import-example.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+async function uploadCsv(){
+  const input = document.getElementById('csv-file-input');
+  if(!input.files.length){ showToast('Выберите файл'); return; }
+  const text = await input.files[0].text();
+  document.getElementById('csv-result').innerHTML = loadingHtml();
+  try {
+    const res = await fetch(API_BASE + '/api/admin/specialists/bulk-csv', {
+      method:'POST',
+      headers: authHeaders({'Content-Type':'text/csv; charset=utf-8'}),
+      body: text
+    });
+    const data = await res.json();
+    if(!res.ok){ throw new Error(data.error || 'Ошибка сервера'); }
+    document.getElementById('csv-result').innerHTML = `
+      <div class="csv-help">
+        Добавлено анкет: <b>${data.createdSpecialists}</b><br>
+        Новых городов: ${data.createdCities.length ? data.createdCities.join(', ') : '—'}<br>
+        Новых категорий: ${data.createdCategories.length ? data.createdCategories.join(', ') : '—'}<br>
+        Новых подкатегорий: ${data.createdSubcategories.length ? data.createdSubcategories.join(', ') : '—'}
+        ${data.errors.length ? '<br><br><b>Ошибки в некоторых строках:</b><br>' + data.errors.map(escapeAttr).join('<br>') : ''}
+      </div>`;
+    loadCatalogLists();
+    showToast('Импорт завершён');
+  } catch(e) {
+    document.getElementById('csv-result').innerHTML = `<div class="csv-help">Ошибка: ${escapeAttr(e.message)}</div>`;
+  }
+}
+
+/* ---------- категории и города ---------- */
+async function loadCatalogLists(){
+  try {
+    const [categories, cities] = await Promise.all([
+      apiRequest('/api/categories'),
+      apiRequest('/api/cities')
+    ]);
+    catalogCategories = categories;
+    catalogCities = cities;
+  } catch(e) { console.error(e); }
+}
+function loadCatalog(){
+  renderCatalogCategories();
+  renderCatalogCities();
+}
+function renderCatalogCategories(){
+  document.getElementById('catalog-categories').innerHTML = catalogCategories.map(c => `
+    <div class="admin-row">
+      <div class="admin-row-main" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input class="field-input" style="width:220px;" id="cat-label-${c.id}" value="${escapeAttr(c.label)}">
+        <select class="field-input" style="width:150px;" id="cat-icon-${c.id}">
+          ${VALID_ICONS.map(i => `<option value="${i}" ${i===c.icon?'selected':''}>${i}</option>`).join('')}
+        </select>
+        <span class="admin-row-meta">${(c.subcategories||[]).length} подкатегорий</span>
+      </div>
+      <div class="admin-row-actions">
+        <button class="btn-tiny" onclick="saveCategory('${c.id}')">Сохранить</button>
+      </div>
+    </div>
+  `).join('');
+}
+async function saveCategory(id){
+  const label = document.getElementById('cat-label-'+id).value.trim();
+  const icon = document.getElementById('cat-icon-'+id).value;
+  try {
+    await apiRequest(`/api/admin/categories/${id}`, {method:'PUT', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({label, icon})});
+    showToast('Категория сохранена');
+    await loadCatalogLists();
+    renderCatalogCategories();
+  } catch(e) { showToast('Не удалось сохранить'); }
+}
+function renderCatalogCities(){
+  document.getElementById('catalog-cities').innerHTML = catalogCities.map(c => `
+    <div class="admin-row">
+      <div class="admin-row-main" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input class="field-input" style="width:170px;" id="city-label-${c.id}" value="${escapeAttr(c.label)}">
+        <input class="field-input" style="width:150px;" id="city-country-${c.id}" value="${escapeAttr(c.country)}">
+      </div>
+      <div class="admin-row-actions">
+        <button class="btn-tiny" onclick="saveCity('${c.id}')">Сохранить</button>
+      </div>
+    </div>
+  `).join('');
+}
+async function createCity(){
+  const label = document.getElementById('new-city-label').value.trim();
+  const country = document.getElementById('new-city-country').value.trim();
+  if(!label || !country){ showToast('Укажите город и страну'); return; }
+  try {
+    await apiRequest('/api/admin/cities', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({label, country})});
+    document.getElementById('new-city-label').value = '';
+    document.getElementById('new-city-country').value = '';
+    showToast('Город добавлен');
+    const cities = await apiRequest('/api/cities');
+    catalogCities = cities;
+    renderCatalogCities();
+  } catch(e) {
+    showToast('Не удалось добавить город: ' + e.message);
+  }
+}
+async function saveCity(id){
+  const label = document.getElementById('city-label-'+id).value.trim();
+  const country = document.getElementById('city-country-'+id).value.trim();
+  try {
+    await apiRequest(`/api/admin/cities/${id}`, {method:'PUT', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({label, country})});
+    showToast('Город сохранён');
+    await loadCatalogLists();
+    renderCatalogCities();
+  } catch(e) { showToast('Не удалось сохранить'); }
+}
+
+/* ---------- статистика ---------- */
+async function loadStats(){
+  loadAnalytics();
+  document.getElementById('stats-grid').innerHTML = loadingHtml();
+  try {
+    const [stats, users] = await Promise.all([
+      apiRequest('/api/admin/stats', {headers: authHeaders()}),
+      apiRequest('/api/admin/users', {headers: authHeaders()})
+    ]);
+    renderStats(stats);
+    renderUsersTable(users);
+  } catch(e) {
+    document.getElementById('stats-grid').innerHTML = `<div style="color:var(--muted); font-size:13px;">Не удалось загрузить статистику</div>`;
+  }
+}
+function statCard(num, label){
+  return `<div class="stat-card"><div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;
+}
+function renderStats(s){
+  const starsTotal = s.payments.reduce((sum,p) => sum + p.starsTotal, 0);
+  document.getElementById('stats-grid').innerHTML = [
+    statCard(s.users.total, 'Пользователей всего'),
+    statCard(s.users.active24h, 'Активны за 24ч'),
+    statCard(s.users.active7d, 'Активны за 7 дней'),
+    statCard(s.specialists.total, 'Анкет всего'),
+    statCard(s.specialists.published, 'Опубликовано'),
+    statCard(s.specialists.pending, 'На проверке'),
+    statCard(s.specialists.rejected, 'Отклонено'),
+    statCard(s.specialists.pro, 'PRO-анкет'),
+    statCard(s.specialists.boosted, 'С бустом'),
+    statCard(s.specialists.newLast7d, 'Новых за 7 дней'),
+    statCard(s.catalog.categories, 'Категорий'),
+    statCard(s.catalog.cities, 'Городов'),
+    statCard(s.favorites, 'В избранном (всего)'),
+    statCard(starsTotal, 'Заработано Stars'),
+  ].join('');
+  document.getElementById('stats-top-categories').innerHTML = `<tr><th>Категория</th><th>Анкет</th></tr>` +
+    (s.topCategories.map(c => `<tr><td>${escapeAttr(c.label)}</td><td>${c.count}</td></tr>`).join('') || `<tr><td colspan="2">Пока пусто</td></tr>`);
+  document.getElementById('stats-top-cities').innerHTML = `<tr><th>Город</th><th>Анкет</th></tr>` +
+    (s.topCities.map(c => `<tr><td>${escapeAttr(c.label)}</td><td>${c.count}</td></tr>`).join('') || `<tr><td colspan="2">Пока пусто</td></tr>`);
+}
+function fmtDate(d){
+  if(!d) return '—';
+  return new Date(d).toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+function renderUsersTable(users){
+  document.getElementById('stats-users-table').innerHTML = `
+    <tr><th>Юзернейм</th><th>Имя</th><th>Откуда пришёл</th><th>IP</th><th>Первый вход</th><th>Последняя активность</th></tr>
+    ${users.map(u => `<tr>
+      <td>${u.username ? '@'+escapeAttr(u.username) : '—'}</td>
+      <td>${escapeAttr([u.firstName,u.lastName].filter(Boolean).join(' ')) || '—'}</td>
+      <td>${u.referralLink ? 'Реклама: ' + escapeAttr(u.referralLink.name) : escapeAttr(SOURCE_LABELS[u.firstSource || 'unknown'] || u.firstSource)}</td>
+      <td>${escapeAttr(u.lastIp) || '—'}</td>
+      <td>${fmtDate(u.firstSeenAt)}</td>
+      <td>${fmtDate(u.lastSeenAt)}</td>
+    </tr>`).join('') || '<tr><td colspan="6">Пока никто не заходил</td></tr>'}
+  `;
+}
+
+/* ---------- подробная статистика ---------- */
+const SOURCE_LABELS = {direct:'Сам открыл бота', ref:'Рекламная ссылка', share:'Ему поделились анкетой', unknown:'Неизвестно (до запуска статистики)'};
+const VIEW_SOURCE_LABELS = {catalog:'Каталог', search:'Поиск', favorites:'Избранное', share:'Ссылка «поделиться»', ref:'Реклама', home:'Главная', cabinet:'Личный кабинет', other:'Другое', unknown:'Другое'};
+const CONTACT_LABELS_STATS = {telegram:'Telegram', phone:'Телефон', instagram:'Instagram', website:'Сайт', map:'Адрес на карте'};
+const PLATFORM_LABELS = {ios:'iPhone / iPad', android:'Android', tdesktop:'Telegram Desktop', macos:'Mac', weba:'Web', webk:'Web', web:'Web', unknown:'Неизвестно'};
+const LANGUAGE_LABELS = {ru:'Русский', uk:'Украинский', be:'Белорусский', bg:'Болгарский', pl:'Польский', en:'Английский', kk:'Казахский', unknown:'Не указан'};
+const WEEKDAY_LABELS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const METRICS = [
+  {key:'newUsers', label:'Новые пользователи'},
+  {key:'activeUsers', label:'Активные пользователи'},
+  {key:'opens', label:'Открытия приложения'},
+  {key:'views', label:'Просмотры анкет'},
+  {key:'contacts', label:'Нажатия на контакты'},
+];
+let analyticsData = null;
+let analyticsMetric = 'newUsers';
+
+function pct(part, whole){ return whole ? Math.round(part / whole * 1000) / 10 : 0; }
+function shortDate(iso){ const [y, m, d] = iso.split('-'); return d + '.' + m; }
+function loadingHtml(){ return '<div class="loader"><div class="spinner"></div></div>'; }
+
+// Столбиковый график: values — числа, labels — подписи для подсказки при наведении
+function barChart(values, labels, legendLeft, legendRight){
+  const max = Math.max(1, ...values);
+  const bars = values.map((v, i) => `<div class="${v ? '' : 'zero'}" style="height:${Math.max(2, Math.round(v / max * 100))}%;" title="${escapeAttr(labels[i])}: ${v}"></div>`).join('');
+  return `<div class="bar-chart">${bars}</div>
+    <div class="bar-legend"><span>${escapeAttr(legendLeft)}</span><span>максимум ${max}</span><span>${escapeAttr(legendRight)}</span></div>`;
+}
+// Горизонтальные полоски "название — доля — число"
+function hbars(rows, emptyText){
+  if(!rows.length) return `<div class="muted" style="font-size:12.5px; padding:6px 0;">${escapeAttr(emptyText || 'Пока нет данных')}</div>`;
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return rows.map(r => `
+    <div class="hbar-row">
+      <div>${escapeAttr(r.label)}</div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${Math.max(1, r.value / max * 100)}%;"></div></div>
+      <div class="hbar-num">${r.value}${r.suffix ? escapeAttr(r.suffix) : ''}</div>
+    </div>`).join('');
+}
+function statCardSub(num, label, sub){
+  return `<div class="stat-card"><div class="stat-num">${num}</div><div class="stat-label">${label}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
+}
+
+async function loadAnalytics(){
+  const days = document.getElementById('stats-period').value;
+  const el = document.getElementById('analytics-body');
+  el.innerHTML = loadingHtml();
+  try {
+    analyticsData = await apiRequest('/api/admin/analytics?days=' + encodeURIComponent(days), {headers: authHeaders()});
+    renderAnalytics();
+  } catch(e){
+    el.innerHTML = `<div class="muted" style="font-size:13px;">Не удалось загрузить статистику: ${escapeAttr(e.message)}</div>`;
+  }
+}
+function setAnalyticsMetric(key){ analyticsMetric = key; renderAnalytics(); }
+
+function renderAnalytics(){
+  const a = analyticsData;
+  const u = a.users;
+  const retention = u.retention.total ? pct(u.retention.returned, u.retention.total) + '%' : '—';
+  const f = a.funnel;
+  const metric = METRICS.find(m => m.key === analyticsMetric);
+  const daily = a.daily;
+  const sourceRows = Object.entries(u.newBySource).map(([k, v]) => ({label: SOURCE_LABELS[k] || k, value: v})).sort((x, y) => y.value - x.value);
+
+  const topRows = a.topSpecialists.map(s => `<tr>
+      <td><b>${escapeAttr(s.name)}</b><div class="muted">${escapeAttr(s.role)}${s.city ? ' · ' + escapeAttr(s.city) : ''}${s.pro ? ' · PRO' : ''}${s.boosted ? ' · буст' : ''}</div></td>
+      <td class="num">${s.views}</td><td class="num">${s.viewers}</td><td class="num">${s.contacts}</td>
+      <td class="num">${s.contactRate}%</td><td class="num">${s.shares}</td>
+      <td><button class="btn-tiny" onclick="openSpecialistStats(${s.id})">Подробнее</button></td>
+    </tr>`).join('');
+  const searchRows = a.topSearches.map(q => `<tr><td>${escapeAttr(q.query)}</td><td class="num">${q.n}</td><td class="num">${q.users}</td><td class="num">${q.results}</td></tr>`).join('');
+  const zeroRows = a.zeroSearches.map(q => `<tr><td>${escapeAttr(q.query)}</td><td class="num">${q.n}</td><td class="num">${q.users}</td></tr>`).join('');
+  const subRows = a.topSubcategories.map(sc => `<tr><td>${escapeAttr(sc.label)}</td><td class="num">${sc.n}</td><td class="num">${sc.users}</td><td class="num">${sc.empty}</td></tr>`).join('');
+  const starsTotal = a.payments.reduce((sum, p) => sum + p.stars, 0);
+
+  document.getElementById('analytics-body').innerHTML = `
+    <div class="section-title" style="margin-top:0;">Аудитория</div>
+    <div class="stat-grid">
+      ${statCardSub(u.newInPeriod, 'Новых пользователей', 'за ' + a.periodDays + ' дн.')}
+      ${statCardSub(u.active24h, 'Активны за 24 часа')}
+      ${statCardSub(u.active7d, 'Активны за 7 дней')}
+      ${statCardSub(u.activeInPeriod, 'Активны за период')}
+      ${statCardSub(u.total, 'Пользователей всего')}
+      ${statCardSub(retention, 'Вернулись на след. день', u.retention.returned + ' из ' + u.retention.total + ' новичков')}
+    </div>
+    <div class="section-title">Действия за период</div>
+    <div class="stat-grid">
+      ${statCardSub(a.totals.opens, 'Открытий приложения')}
+      ${statCardSub(a.totals.views, 'Просмотров анкет')}
+      ${statCardSub(a.totals.contacts, 'Нажатий на контакты')}
+      ${statCardSub(a.totals.shares, 'Поделились анкетой')}
+      ${statCardSub(a.totals.newSpecialists, 'Новых анкет')}
+      ${statCardSub(starsTotal, 'Получено Stars', a.payments.map(p => (p.type === 'pro' ? 'PRO' : 'Буст') + ': ' + p.count).join(' · '))}
+    </div>
+
+    <div class="section-title">По дням</div>
+    <div class="chip-row">${METRICS.map(m => `<button class="chip ${m.key === analyticsMetric ? 'active' : ''}" onclick="setAnalyticsMetric('${m.key}')">${m.label}</button>`).join('')}</div>
+    ${barChart(daily.map(d => d[metric.key]), daily.map(d => shortDate(d.date)), shortDate(daily[0].date), shortDate(daily[daily.length - 1].date))}
+
+    <div class="two-col">
+      <div>
+        <div class="section-title">Воронка</div>
+        <div class="section-hint">Сколько разных людей дошли до каждого шага</div>
+        ${hbars([
+          {label: 'Открыли приложение', value: f.opened},
+          {label: 'Посмотрели анкету', value: f.viewed, suffix: f.opened ? ' (' + pct(f.viewed, f.opened) + '%)' : ''},
+          {label: 'Нажали на контакт', value: f.contacted, suffix: f.opened ? ' (' + pct(f.contacted, f.opened) + '%)' : ''},
+        ])}
+      </div>
+      <div>
+        <div class="section-title">Откуда пришли новые</div>
+        <div class="section-hint">Первый вход новых пользователей за период</div>
+        ${hbars(sourceRows)}
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="section-title">Когда заходят (по часам)</div>
+        <div class="section-hint">Время болгарское. Подсказывает, когда лучше выпускать рекламу</div>
+        ${barChart(a.hours, a.hours.map((_, h) => h + ':00'), '0:00', '23:00')}
+      </div>
+      <div>
+        <div class="section-title">По дням недели</div>
+        <div class="section-hint">Открытия приложения</div>
+        ${hbars(a.weekdays.map((v, i) => ({label: WEEKDAY_LABELS[i], value: v})), '')}
+      </div>
+    </div>
+
+    <div class="section-title">Самые просматриваемые анкеты</div>
+    <div class="section-hint">«Связались» — какая доля посмотревших людей нажала на контакт. Повторные просмотры одного человека в течение 30 минут считаются одним, просмотры владельцем своей анкеты не считаются.</div>
+    <div class="table-wrap"><table class="data-table">
+      <tr><th>Анкета</th><th class="num">Просмотры</th><th class="num">Людей</th><th class="num">Контакты</th><th class="num">Связались</th><th class="num">Поделились</th><th></th></tr>
+      ${topRows || '<tr><td colspan="7">Пока нет просмотров</td></tr>'}
+    </table></div>
+
+    <div class="two-col">
+      <div>
+        <div class="section-title">Что ищут</div>
+        <div class="table-wrap"><table class="data-table">
+          <tr><th>Запрос</th><th class="num">Раз</th><th class="num">Людей</th><th class="num">Нашлось</th></tr>
+          ${searchRows || '<tr><td colspan="4">Пока нет поисков</td></tr>'}
+        </table></div>
+      </div>
+      <div>
+        <div class="section-title">Ищут, но не находят</div>
+        <div class="section-hint">Спрос без предложения: каких специалистов стоит добавить</div>
+        <div class="table-wrap"><table class="data-table">
+          <tr><th>Запрос</th><th class="num">Раз</th><th class="num">Людей</th></tr>
+          ${zeroRows || '<tr><td colspan="3">Таких нет</td></tr>'}
+        </table></div>
+      </div>
+    </div>
+
+    <div class="section-title">Популярные разделы каталога</div>
+    <div class="section-hint">«Пусто» — сколько раз раздел открыли, а в выбранном городе там никого не было</div>
+    <div class="table-wrap"><table class="data-table">
+      <tr><th>Раздел</th><th class="num">Открыли</th><th class="num">Людей</th><th class="num">Пусто</th></tr>
+      ${subRows || '<tr><td colspan="4">Пока нет данных</td></tr>'}
+    </table></div>
+
+    <div class="two-col">
+      <div>
+        <div class="section-title">Устройства</div>
+        <div class="section-hint">Людей за период</div>
+        ${hbars(a.platforms.map(p => ({label: PLATFORM_LABELS[p.platform] || p.platform, value: p.users})))}
+      </div>
+      <div>
+        <div class="section-title">Язык Telegram</div>
+        <div class="section-hint">Все пользователи</div>
+        ${hbars(a.languages.slice(0, 10).map(l => ({label: LANGUAGE_LABELS[l.language] || l.language, value: l.users})))}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- окно с подробностями ---------- */
+function openInfoModal(title, html){
+  document.getElementById('info-modal-title').textContent = title;
+  document.getElementById('info-modal-body').innerHTML = html;
+  document.getElementById('infoModalOverlay').classList.add('open');
+}
+function closeInfoModal(){
+  document.getElementById('infoModalOverlay').classList.remove('open');
+}
+
+/* ---------- статистика одной анкеты ---------- */
+async function openSpecialistStats(id, days){
+  days = days || 30;
+  const known = allSpecialists.find(s => s.id === id) || (analyticsData && analyticsData.topSpecialists.find(s => s.id === id));
+  const title = 'Статистика: ' + (known ? known.name : 'анкета');
+  openInfoModal(title, loadingHtml());
+  try {
+    const st = await apiRequest(`/api/admin/specialists/${id}/stats?days=${days}`, {headers: authHeaders()});
+    const daily = st.daily;
+    const periodChips = [7, 30, 90, 365].map(d => `<button class="chip ${d === st.periodDays ? 'active' : ''}" onclick="openSpecialistStats(${id}, ${d})">${d === 365 ? 'Год' : d + ' дн.'}</button>`).join('');
+    openInfoModal(title, `
+      <div class="chip-row" style="margin-top:10px;">${periodChips}</div>
+      <div class="stat-grid">
+        ${statCardSub(st.views.period, 'Просмотров', 'всего ' + st.views.total)}
+        ${statCardSub(st.uniqueViewers.period, 'Разных людей', 'всего ' + st.uniqueViewers.total)}
+        ${statCardSub(st.contacts.period, 'Нажатий на контакты', 'всего ' + st.contacts.total)}
+        ${statCardSub(st.contactRate + '%', 'Посмотревших связались')}
+        ${statCardSub(st.shares.period, 'Поделились', 'всего ' + st.shares.total)}
+        ${statCardSub(st.favorites, 'Сейчас в избранном')}
+      </div>
+      <div class="section-title" style="margin-top:6px;">Просмотры по дням</div>
+      ${barChart(daily.map(d => d.views), daily.map(d => shortDate(d.date)), shortDate(daily[0].date), shortDate(daily[daily.length - 1].date))}
+      <div class="section-title">Нажатия на контакты по дням</div>
+      ${barChart(daily.map(d => d.contacts), daily.map(d => shortDate(d.date)), shortDate(daily[0].date), shortDate(daily[daily.length - 1].date))}
+      <div class="two-col">
+        <div>
+          <div class="section-title">Какие контакты нажимают</div>
+          ${hbars(Object.entries(st.contacts.byType).map(([k, v]) => ({label: CONTACT_LABELS_STATS[k] || k, value: v})).sort((x, y) => y.value - x.value))}
+        </div>
+        <div>
+          <div class="section-title">Откуда открывают</div>
+          ${hbars(Object.entries(st.sources).map(([k, v]) => ({label: VIEW_SOURCE_LABELS[k] || k, value: v})).sort((x, y) => y.value - x.value))}
+        </div>
+      </div>
+    `);
+  } catch(e){
+    openInfoModal(title, `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`);
+  }
+}
+
+/* ---------- рекламные ссылки ---------- */
+let referrals = [];
+async function loadReferrals(){
+  document.getElementById('ref-table').innerHTML = `<tr><td>${loadingHtml()}</td></tr>`;
+  try {
+    referrals = await apiRequest('/api/admin/referrals', {headers: authHeaders()});
+    renderReferrals();
+  } catch(e){
+    document.getElementById('ref-table').innerHTML = `<tr><td>Не удалось загрузить: ${escapeAttr(e.message)}</td></tr>`;
+  }
+}
+function money(value, currency){
+  if(value == null) return '—';
+  return (Math.round(value * 100) / 100).toLocaleString('ru-RU') + ' ' + escapeAttr(currency || '');
+}
+function renderReferrals(){
+  const showArchived = document.getElementById('ref-show-archived').checked;
+  const list = referrals.filter(r => showArchived || !r.archived);
+  const head = `<tr><th>Ссылка</th><th class="num" title="Сколько раз открыли приложение по ссылке">Переходы</th><th class="num">Новые</th><th class="num" title="Новые, которые вернулись хотя бы на следующий день">Вернулись</th><th class="num" title="Новые, которые нажали на контакт специалиста">Связались</th><th class="num" title="Анкет подали пришедшие по ссылке">Анкет</th><th class="num">Stars</th><th class="num">Стоимость</th><th class="num">За новичка</th></tr>`;
+  if(!list.length){
+    document.getElementById('ref-table').innerHTML = head + `<tr><td colspan="9">${referrals.length ? 'Все ссылки в архиве' : 'Ссылок пока нет — создайте первую выше'}</td></tr>`;
+    return;
+  }
+  document.getElementById('ref-table').innerHTML = head + list.map(r => {
+    const st = r.stats || {};
+    return `<tr style="${r.archived ? 'opacity:.55;' : ''}">
+      <td style="min-width:230px;">
+        <b>${escapeAttr(r.name)}</b>${r.archived ? ' <span class="mini-badge">архив</span>' : ''}
+        <div class="muted">${r.channel ? escapeAttr(r.channel) + ' · ' : ''}${fmtDate(r.createdAt)}${r.target ? ' · ведёт на анкету «' + escapeAttr(r.target.name) + '»' : ''}</div>
+        <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="link-code">${escapeAttr(r.url)}</span>
+        </div>
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-tiny" onclick="copyReferralLink(${r.id})">Копировать</button>
+          <button class="btn-tiny" onclick="openReferralDetails(${r.id})">Подробнее</button>
+          <button class="btn-tiny" onclick="openReferralEdit(${r.id})">Изменить</button>
+        </div>
+        ${r.note ? `<div class="muted" style="margin-top:4px;">${escapeAttr(r.note)}</div>` : ''}
+      </td>
+      <td class="num">${st.opens || 0}<div class="muted">${st.openers || 0} чел.</div></td>
+      <td class="num"><b>${st.newUsers || 0}</b></td>
+      <td class="num">${st.returned || 0}<div class="muted">${pct(st.returned || 0, st.newUsers || 0)}%</div></td>
+      <td class="num">${st.contacted || 0}</td>
+      <td class="num">${st.specialists || 0}</td>
+      <td class="num">${st.stars || 0}</td>
+      <td class="num">${money(r.cost, r.currency)}</td>
+      <td class="num"><b>${money(r.costPerUser, r.currency)}</b></td>
+    </tr>`;
+  }).join('');
+}
+function copyReferralLink(id){
+  const r = referrals.find(x => x.id === id);
+  if(!r) return;
+  const done = () => showToast('Ссылка скопирована');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(r.url).then(done).catch(() => prompt('Скопируйте ссылку:', r.url));
+  } else {
+    prompt('Скопируйте ссылку:', r.url);
+  }
+}
+function readReferralForm(prefix){
+  const val = (id) => document.getElementById(prefix + id).value.trim();
+  return {
+    name: val('name'), channel: val('channel'), cost: val('cost'), currency: val('currency'),
+    targetPublicId: val('target'), note: val('note'),
+  };
+}
+async function createReferral(){
+  const body = readReferralForm('ref-');
+  body.code = document.getElementById('ref-code').value.trim();
+  if(!body.name){ showToast('Укажите название ссылки'); return; }
+  try {
+    const created = await apiRequest('/api/admin/referrals', {
+      method: 'POST', headers: authHeaders({'Content-Type': 'application/json'}), body: JSON.stringify(body)
+    });
+    ['name','channel','cost','target','code','note'].forEach(k => { document.getElementById('ref-' + k).value = ''; });
+    referrals.unshift(created);
+    renderReferrals();
+    showToast('Ссылка создана');
+  } catch(e){ showToast(e.message); }
+}
+function openReferralEdit(id){
+  const r = referrals.find(x => x.id === id);
+  if(!r) return;
+  const currencies = ['EUR','PLN','BGN','USD','UAH','RUB','Stars'];
+  if(r.currency && !currencies.includes(r.currency)) currencies.push(r.currency);
+  openInfoModal('Изменить ссылку', `
+    <div class="field-label">НАЗВАНИЕ *</div><input class="field-input" id="refe-name" maxlength="100" value="${escapeAttr(r.name)}">
+    <div class="field-label">ГДЕ РАЗМЕЩЕНА</div><input class="field-input" id="refe-channel" maxlength="200" value="${escapeAttr(r.channel || '')}">
+    <div class="field-row-2">
+      <div><div class="field-label">СТОИМОСТЬ</div><input class="field-input" id="refe-cost" inputmode="decimal" value="${r.cost == null ? '' : escapeAttr(r.cost)}"></div>
+      <div><div class="field-label">ВАЛЮТА</div><select class="field-input" id="refe-currency">${currencies.map(c => `<option ${c === (r.currency || 'EUR') ? 'selected' : ''}>${escapeAttr(c)}</option>`).join('')}</select></div>
+    </div>
+    <div class="field-label">СРАЗУ ОТКРЫТЬ АНКЕТУ №</div><input class="field-input" id="refe-target" inputmode="numeric" value="${r.target ? escapeAttr(r.target.publicId) : ''}" placeholder="Пусто — открывается главная">
+    <div class="field-label">ЗАМЕТКА</div><input class="field-input" id="refe-note" maxlength="1000" value="${escapeAttr(r.note || '')}">
+    <div class="csv-help" style="margin-top:16px;">Код ссылки (<code>${escapeAttr(r.code)}</code>) изменить нельзя — ссылка уже может быть опубликована в рекламе.</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-small" onclick="saveReferral(${r.id})">Сохранить</button>
+      <button class="btn-small ghost" onclick="toggleReferralArchive(${r.id})">${r.archived ? 'Вернуть из архива' : 'В архив'}</button>
+      <button class="btn-tiny danger" onclick="deleteReferral(${r.id})">Удалить</button>
+    </div>
+  `);
+}
+async function updateReferral(id, body, okText){
+  try {
+    const updated = await apiRequest(`/api/admin/referrals/${id}`, {
+      method: 'PUT', headers: authHeaders({'Content-Type': 'application/json'}), body: JSON.stringify(body)
+    });
+    referrals = referrals.map(r => r.id === id ? updated : r);
+    renderReferrals();
+    closeInfoModal();
+    showToast(okText);
+  } catch(e){ showToast(e.message); }
+}
+function saveReferral(id){
+  const body = readReferralForm('refe-');
+  if(!body.name){ showToast('Название не может быть пустым'); return; }
+  updateReferral(id, body, 'Сохранено');
+}
+function toggleReferralArchive(id){
+  const r = referrals.find(x => x.id === id);
+  if(r) updateReferral(id, {archived: !r.archived}, r.archived ? 'Ссылка снова активна' : 'Ссылка в архиве');
+}
+async function deleteReferral(id){
+  if(!confirm('Удалить ссылку навсегда? Люди, пришедшие по ней, останутся в базе, но в статистике источник станет «неизвестно». Обычно лучше отправить ссылку в архив.')) return;
+  try {
+    await apiRequest(`/api/admin/referrals/${id}`, {method: 'DELETE', headers: authHeaders()});
+    referrals = referrals.filter(r => r.id !== id);
+    renderReferrals();
+    closeInfoModal();
+    showToast('Ссылка удалена');
+  } catch(e){ showToast(e.message); }
+}
+async function openReferralDetails(id, days){
+  days = days || 30;
+  const known = referrals.find(x => x.id === id);
+  const title = 'Реклама: ' + (known ? known.name : '');
+  openInfoModal(title, loadingHtml());
+  try {
+    const r = await apiRequest(`/api/admin/referrals/${id}?days=${days}`, {headers: authHeaders()});
+    const d = r.details;
+    const st = r.stats;
+    const chips = [7, 30, 90, 365].map(n => `<button class="chip ${n === d.periodDays ? 'active' : ''}" onclick="openReferralDetails(${id}, ${n})">${n === 365 ? 'Год' : n + ' дн.'}</button>`).join('');
+    const users = d.users.map(u => `<tr>
+        <td>${u.username ? '@' + escapeAttr(u.username) : '—'}</td>
+        <td>${escapeAttr([u.firstName, u.lastName].filter(Boolean).join(' ')) || '—'}</td>
+        <td>${fmtDate(u.firstSeenAt)}</td><td>${fmtDate(u.lastSeenAt)}</td>
+      </tr>`).join('');
+    openInfoModal(title, `
+      <div class="muted" style="font-size:12.5px; margin:6px 0 12px;"><span class="link-code">${escapeAttr(r.url)}</span></div>
+      <div class="stat-grid">
+        ${statCardSub(st.opens, 'Переходов', st.openers + ' разных людей')}
+        ${statCardSub(st.newUsers, 'Новых пользователей')}
+        ${statCardSub(pct(st.returned, st.newUsers) + '%', 'Вернулись', st.returned + ' чел.')}
+        ${statCardSub(st.active7d, 'Из них активны за 7 дней')}
+        ${statCardSub(st.viewers, 'Смотрели анкеты')}
+        ${statCardSub(st.contacted, 'Связались со специалистом')}
+        ${statCardSub(st.specialists, 'Подали анкет')}
+        ${statCardSub(money(r.costPerUser, r.currency), 'Цена нового пользователя')}
+      </div>
+      <div class="chip-row">${chips}</div>
+      <div class="section-title" style="margin-top:6px;">Новые пользователи по дням</div>
+      ${barChart(d.daily.map(x => x.newUsers), d.daily.map(x => shortDate(x.date)), shortDate(d.daily[0].date), shortDate(d.daily[d.daily.length - 1].date))}
+      <div class="section-title">Переходы по дням</div>
+      ${barChart(d.daily.map(x => x.opens), d.daily.map(x => shortDate(x.date)), shortDate(d.daily[0].date), shortDate(d.daily[d.daily.length - 1].date))}
+      <div class="two-col">
+        <div>
+          <div class="section-title">Устройства</div>
+          ${hbars(d.platforms.map(p => ({label: PLATFORM_LABELS[p.platform] || p.platform, value: p.users})))}
+        </div>
+        <div>
+          <div class="section-title">Что смотрели пришедшие</div>
+          ${hbars(d.topViewed.map(t => ({label: t.name, value: t.views})), 'Пока ничего')}
+        </div>
+      </div>
+      <div class="section-title">Кто пришёл${d.users.length >= 200 ? ' (последние 200)' : ''}</div>
+      <div class="table-wrap"><table class="data-table">
+        <tr><th>Юзернейм</th><th>Имя</th><th>Первый вход</th><th>Последняя активность</th></tr>
+        ${users || '<tr><td colspan="4">Пока никто</td></tr>'}
+      </table></div>
+    `);
+  } catch(e){
+    openInfoModal(title, `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`);
+  }
+}
+
+/* ---------- бэкапы ---------- */
+async function loadBackupStatus(){
+  const el = document.getElementById('backup-status');
+  el.innerHTML = loadingHtml();
+  try {
+    const st = await apiRequest('/api/admin/backup/status', {headers: authHeaders()});
+    const last = st.lastBackupAt ? fmtDate(st.lastBackupAt) : 'ещё не было';
+    const fresh = st.lastBackupAt && (Date.now() - new Date(st.lastBackupAt).getTime()) < 26 * 60 * 60 * 1000;
+    // Ошибка хранится как "дата текст" — показываем дату по-человечески
+    const errMatch = st.lastError ? st.lastError.match(/^(\S+)\s+([\s\S]*)$/) : null;
+    const errText = errMatch ? fmtDate(errMatch[1]) + ': ' + errMatch[2] : st.lastError;
+    const sub = st.lastError ? '⚠️ последняя попытка не удалась' : st.lastBackupAt ? (fresh ? 'всё в порядке' : '⚠️ больше суток назад') : '';
+    el.innerHTML = [
+      statCardSub(escapeAttr(last), 'Последняя копия', sub),
+      statCardSub(st.chatConfigured ? 'Да' : 'Нет', 'Чат для копий настроен', st.chatConfigured ? '' : 'Задайте TELEGRAM_FILE_RELAY_CHAT_ID в Railway'),
+    ].join('') + (st.lastError ? `<div class="csv-help" style="grid-column:1/-1; margin:0;">⚠️ Последняя ошибка: ${escapeAttr(errText)}</div>` : '');
+  } catch(e){
+    el.innerHTML = `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`;
+  }
+}
+async function runBackupNow(){
+  const btn = document.getElementById('backup-run-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    const r = await apiRequest('/api/admin/backup/run', {method: 'POST', headers: authHeaders()});
+    showToast(`Копия отправлена в Telegram: ${r.specialists} анкет, ${r.users} пользователей`);
+  } catch(e){
+    showToast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Сделать копию сейчас';
+    loadBackupStatus();
+  }
+}
+async function downloadSpecialistsCsv(){
+  try {
+    const res = await fetch(API_BASE + '/api/admin/backup/specialists.csv', {headers: authHeaders()});
+    if(!res.ok) throw new Error('Не удалось скачать файл');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'krug-specialists-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch(e){ showToast(e.message); }
+}
+
+/* ---------- старт ---------- */
+(async function init(){
+  document.getElementById('editModalOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'editModalOverlay') closeEditModal();
+  });
+  document.getElementById('infoModalOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'infoModalOverlay') closeInfoModal();
+  });
+  if(adminToken){
+    await afterLogin();
+  } else {
+    loadLoginConfig();
+  }
+})();
+</script>
+</body>
+</html>

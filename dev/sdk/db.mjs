@@ -23,7 +23,6 @@ function runResult(rs) {
 
 const db = {
   select: (...a) => base.select(...a),
-  selectDistinct: (...a) => base.selectDistinct(...a),
   insert: (t) => base.insert(t),
   update: (t) => base.update(t),
   delete: (t) => base.delete(t),

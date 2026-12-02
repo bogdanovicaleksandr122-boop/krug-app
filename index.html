@@ -1,0 +1,3063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>КРУГ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+  // Тема выставляется до отрисовки страницы, чтобы не было белой вспышки в тёмной теме
+  try {
+    var twa = window.Telegram && window.Telegram.WebApp;
+    var dark = twa && twa.colorScheme ? twa.colorScheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  } catch(e) {}
+</script>
+<style>
+:root{
+  --ink:#0a0a0a;
+  --paper:#ffffff;
+  --paper-soft:#f6f6f4;
+  --line:#e7e7e4;
+  --muted:#84837e;
+  --backdrop:#e9e9e6;
+  --radius-lg:34px;
+  --radius-md:22px;
+  --shadow:0 18px 40px rgba(0,0,0,.10);
+  --font-display:'Unbounded', 'Manrope', sans-serif;
+  --font-body:'Manrope', -apple-system, sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --ease-soft:cubic-bezier(.22,.68,0,1);
+  --ink-soft:#3a3a37;
+  --danger:#c0392b;
+  --stripe-a:#f2f2ef;
+  --stripe-b:#ebebe8;
+  --focus-ring:rgba(10,10,10,.08);
+  --paper-clear:rgba(255,255,255,0);
+  --overlay:rgba(0,0,0,.4);
+  color-scheme:light;
+}
+/* Тёмная тема — включается, если в Telegram выбрана тёмная тема (или тёмная тема
+   системы, когда приложение открыто в обычном браузере). Чёрное и белое просто
+   меняются местами — стиль остаётся тем же. */
+:root[data-theme="dark"]{
+  --ink:#f2f2ef;
+  --paper:#0f0f0f;
+  --paper-soft:#1b1b1a;
+  --line:#2c2c2a;
+  --muted:#8f8e88;
+  --backdrop:#000000;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --ink-soft:#cfcfca;
+  --danger:#ff6b5b;
+  --stripe-a:#171716;
+  --stripe-b:#1f1f1e;
+  --focus-ring:rgba(255,255,255,.10);
+  --paper-clear:rgba(15,15,15,0);
+  --overlay:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; height:100%;}
+body{
+  font-family:var(--font-body);
+  background:var(--backdrop); color:var(--ink);
+  min-height:100vh; padding:32px 12px;
+  font-feature-settings:"tnum" 1;
+}
+a{color:var(--ink);}
+/* iOS Safari красит текст/иконки внутри <button> в системный синий, если явно
+   не задан color — на Android и десктопе это незаметно, а на iPhone портит
+   все кружки категорий. Сбрасываем цвет и убираем синюю вспышку при тапе. */
+button{color:inherit; -webkit-tap-highlight-color:transparent;}
+a:hover{color:var(--muted);}
+@media(prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+::-webkit-scrollbar{display:none;}
+
+.shell{
+  position:relative; width:100%; max-width:410px; height:860px;
+  margin:0 auto;
+  background:var(--paper); border-radius:var(--radius-lg); box-shadow:var(--shadow);
+  overflow:hidden; display:flex; flex-direction:column;
+  animation:shellIn .7s var(--ease) both;
+}
+@keyframes shellIn{from{opacity:0; transform:translateY(14px) scale(.985);} to{opacity:1; transform:translateY(0) scale(1);}}
+@media(max-width:460px){
+  body{padding:0;}
+  .shell{max-width:100%; height:100dvh; border-radius:0; box-shadow:none;}
+}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; padding:18px 18px 6px; flex-shrink:0;}
+.iconbtn{
+  width:44px; height:44px; border-radius:50%; border:2.5px solid var(--ink); background:var(--paper);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  transition:transform .3s var(--ease), background .2s ease, color .2s ease;
+}
+.iconbtn:hover{background:var(--ink); color:var(--paper);}
+.iconbtn:active{transform:scale(.88);}
+.iconbtn svg{width:20px; height:20px; stroke-width:2.4;}
+.city-pill{
+  position:relative; width:44px; height:44px; padding:0 39px 0 0; border-radius:999px; overflow:hidden;
+  display:flex; align-items:center; border:2.5px solid var(--ink); justify-content:flex-start;
+  font-size:12.5px; font-weight:800; letter-spacing:.02em; cursor:pointer; background:var(--paper);
+  transition:width .38s var(--ease-soft), padding-left .38s var(--ease-soft), background .2s ease, color .2s ease;
+  flex-shrink:0;
+}
+/* Метка закреплена абсолютным позиционированием с фиксированным отступом от правого
+   края пилюли — правый край всегда стоит на месте (пилюля прижата к правому краю
+   topbar через justify-content:space-between), поэтому при разворачивании иконка
+   физически не сдвигается с экрана: расширяется только область слева от неё,
+   куда и выезжает название города. */
+.city-pill.expanded{width:210px; padding-left:16px; gap:6px;}
+.city-pill:hover{background:var(--ink); color:var(--paper);}
+.city-pill:active{transform:scale(.94);}
+.city-pill svg{width:11px; height:11px;}
+.city-pill .pin-icon{position:absolute; right:10px; top:50%; width:19px; height:19px; transform:translateY(-50%); flex-shrink:0;}
+.city-pill .city-pill-text{white-space:nowrap; opacity:0; width:0; overflow:hidden; transition:opacity .2s ease;}
+.city-pill .chevron-icon{opacity:0; width:0; overflow:hidden; transition:opacity .2s ease; flex-shrink:0;}
+.city-pill.expanded .city-pill-text{opacity:1; width:auto; overflow:visible;}
+.city-pill.expanded .chevron-icon{opacity:1; width:11px; overflow:visible;}
+.step-label{font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted);}
+
+.screen{position:relative;}
+.screen{position:absolute; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 20px 28px; display:none;}
+.screen.active{display:block; animation:fadeIn .42s var(--ease) both;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+
+.logo-badge{
+  width:74px; height:74px; border-radius:50%; border:3px solid var(--ink);
+  outline:2px solid var(--ink); outline-offset:5px;
+  display:flex; align-items:center; justify-content:center; margin:18px auto 30px;
+  animation:popIn .6s var(--ease) both;
+}
+@keyframes popIn{from{opacity:0; transform:scale(.7) rotate(-8deg);} to{opacity:1; transform:scale(1) rotate(0);}}
+.logo-badge span{font-family:var(--font-display); font-weight:800; font-size:14.5px; letter-spacing:.01em;}
+.headline{
+  font-family:var(--font-display); text-align:center; font-weight:800; font-size:29px;
+  line-height:1.16; letter-spacing:-.01em; margin:0 0 22px;
+  animation:fadeIn .6s var(--ease) .08s both;
+}
+
+.search-wrap{display:flex; align-items:center; gap:10px; border:2.5px solid var(--ink); border-radius:999px; padding:15px 19px; margin-bottom:24px; transition:box-shadow .3s var(--ease), transform .2s var(--ease);}
+.search-wrap:focus-within{box-shadow:0 0 0 3px var(--focus-ring); transform:translateY(-1px);}
+.search-wrap input{border:none; outline:none; flex:1; min-width:0; font-size:14px; font-family:inherit; background:transparent; color:var(--ink);}
+.search-wrap input::placeholder{color:var(--muted);}
+.search-wrap input::-webkit-search-cancel-button, .search-wrap input::-webkit-search-decoration{-webkit-appearance:none; appearance:none;}
+.search-go{width:34px; height:34px; margin:-8px -10px -8px 0; border-radius:50%; border:none; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:transform .2s var(--ease);}
+.search-go:active{transform:scale(.9);}
+.search-go svg{width:16px; height:16px;}
+.search-box{position:relative; margin-bottom:22px;}
+.search-box .search-wrap{margin-bottom:0;}
+.suggest-list{position:absolute; left:0; right:0; top:calc(100% + 6px); background:var(--paper); border:2px solid var(--ink); border-radius:20px; padding:6px 0; z-index:5; box-shadow:var(--shadow); display:none;}
+.suggest-list.open{display:block; animation:fadeIn .2s var(--ease) both;}
+.suggest-item{display:flex; flex-direction:column; gap:1px; padding:10px 16px; cursor:pointer;}
+.suggest-item:hover, .suggest-item:active{background:var(--paper-soft);}
+.suggest-item b{font-size:13.5px; font-weight:700;}
+.suggest-item span{font-size:11.5px; color:var(--muted);}
+.home-logo{width:58px; height:58px; margin:6px auto 18px; outline-offset:4px;}
+.home-logo span{font-size:11.5px;}
+.city-line{display:flex; justify-content:center; margin:-8px 0 20px;}
+.city-line button{display:inline-flex; align-items:center; gap:6px; border:none; background:none; font-family:inherit; font-size:13px; font-weight:800; color:var(--ink); cursor:pointer; padding:6px 10px; border-radius:999px; transition:background .2s ease;}
+.city-line button:active{background:var(--paper-soft);}
+.city-line svg{width:15px; height:15px;}
+.city-line .chev{width:12px; height:12px;}
+.cat-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:16px 6px; margin-bottom:8px;}
+.cat-grid .cat-chip{width:auto;}
+.home-section{margin-top:26px;}
+.people-scroll{display:flex; gap:14px; overflow-x:auto; margin:0 -20px; padding:0 20px 4px; scroll-padding:0 20px; scroll-snap-type:x proximity;}
+.person-chip{flex:0 0 auto; width:76px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; border:none; background:none; font-family:inherit; color:inherit; padding:0; scroll-snap-align:start;}
+.person-chip .avatar{width:64px; height:64px; position:relative;}
+.person-chip .avatar.boosted{border-color:var(--ink);}
+.person-name{font-size:11px; font-weight:800; line-height:1.2; text-align:center; max-width:76px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.person-role{font-size:10px; color:var(--muted); text-align:center; max-width:76px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:-3px;}
+.search-wrap svg{width:17px; height:17px; flex-shrink:0;}
+
+.section-label{font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--muted); margin:0 0 12px;}
+
+.cat-scroll{display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:4px; margin:0 -20px; padding-left:20px; padding-right:20px;}
+.cat-chip{flex:0 0 auto; width:66px; display:flex; flex-direction:column; align-items:center; gap:7px; cursor:pointer; border:none; background:none; font-family:inherit; scroll-snap-align:start;}
+.cat-circle{width:62px; height:62px; border-radius:50%; border:2.5px solid var(--ink); display:flex; align-items:center; justify-content:center; background:var(--paper); transition:background .28s var(--ease), color .28s var(--ease), transform .25s var(--ease), border-color .25s ease;}
+.cat-circle svg{width:26px; height:26px; stroke-width:2; transition:transform .25s var(--ease);}
+.cat-chip:hover .cat-circle{transform:translateY(-3px); border-color:var(--ink);}
+.cat-chip span{font-size:10.5px; font-weight:700; line-height:1.2; text-align:center;}
+.cat-chip.active .cat-circle{background:var(--ink); color:var(--paper); transform:scale(1.04);}
+.cat-chip:active .cat-circle{transform:scale(.92);}
+
+.subcat-chips{display:flex; flex-wrap:wrap; gap:8px;}
+.subcat-chip{border:1.5px solid var(--line); border-radius:999px; padding:9px 14px; font-size:12.5px; font-weight:700; cursor:pointer; background:var(--paper); font-family:inherit; transition:border-color .2s ease, transform .2s var(--ease), background .2s ease;}
+.subcat-chip:hover{border-color:var(--ink); transform:translateY(-1px);}
+.subcat-chip:active{background:var(--paper-soft); transform:scale(.96);}
+
+.list-title{font-family:var(--font-display); font-weight:700; font-size:18px; line-height:1.3; margin:6px 0 18px;}
+.spec-card{border:2px solid var(--line); border-radius:var(--radius-md); padding:16px; margin-bottom:14px; background:var(--paper); position:relative; transition:border-color .25s ease, transform .25s var(--ease), box-shadow .25s var(--ease); animation:cardIn .5s var(--ease) both;}
+@keyframes cardIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+.spec-card:nth-child(1){animation-delay:.02s;}
+.spec-card:nth-child(2){animation-delay:.06s;}
+.spec-card:nth-child(3){animation-delay:.1s;}
+.spec-card:nth-child(4){animation-delay:.14s;}
+.spec-card:nth-child(5){animation-delay:.18s;}
+.spec-card:nth-child(n+6){animation-delay:.2s;}
+.spec-card:hover{border-color:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.06); transform:translateY(-2px);}
+.spec-card-top{display:flex; align-items:center; gap:12px; cursor:pointer;}
+.avatar{width:58px; height:58px; border-radius:50%; flex-shrink:0; background:var(--paper-soft); border:2px solid var(--line); display:flex; align-items:center; justify-content:center;}
+.avatar svg{width:30px; height:30px;}
+.initials{font-family:var(--font-display); font-weight:800; font-size:18px; letter-spacing:.02em; color:var(--ink); line-height:1; user-select:none;}
+.profile-avatar .initials{font-size:36px;}
+.card-meta{font-size:11px; color:var(--muted); margin-top:4px; font-weight:700;}
+.contact-icon-mini{cursor:pointer; background:var(--paper); padding:0; font-family:inherit; transition:border-color .2s ease, color .2s ease, transform .2s var(--ease);}
+.contact-icon-mini:active{transform:scale(.88); border-color:var(--ink); color:var(--ink);}
+.rec-row{display:flex; align-items:center; justify-content:center; gap:10px; margin:-6px 0 20px; flex-wrap:wrap;}
+.rec-btn{display:inline-flex; align-items:center; gap:6px; border:2px solid var(--ink); background:var(--paper); color:var(--ink); border-radius:999px; padding:8px 14px; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; transition:background .2s ease, color .2s ease, transform .2s var(--ease);}
+.rec-btn.active{background:var(--ink); color:var(--paper);}
+.rec-btn:active{transform:scale(.95);}
+.rec-btn svg{width:15px; height:15px;}
+.rec-count{font-size:12px; color:var(--muted); font-weight:700;}
+.choice-card{border:2.2px solid var(--line); border-radius:var(--radius-md); padding:18px; margin-bottom:12px; cursor:pointer; transition:border-color .2s ease, background .2s ease, transform .2s var(--ease);}
+.choice-card:active{transform:scale(.98);}
+.choice-card.active{border-color:var(--ink); background:var(--paper-soft);}
+.choice-title{font-weight:800; font-size:15px; margin-bottom:4px;}
+.photo-pick{display:flex; align-items:center; gap:14px;}
+.photo-pick .avatar{width:64px; height:64px;}
+.photo-pick label{border:2px solid var(--ink); border-radius:999px; padding:10px 16px; font-size:12.5px; font-weight:800; cursor:pointer;}
+.photo-pick input{display:none;}
+.draft-note{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--paper-soft); border-radius:16px; padding:10px 14px; font-size:12px; color:var(--muted); margin-bottom:6px;}
+.draft-note button{border:none; background:none; font-family:inherit; font-weight:800; font-size:12px; color:var(--ink); text-decoration:underline; cursor:pointer; padding:0;}
+.chip-list{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;}
+.chip-removable{display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--ink); border-radius:999px; padding:7px 8px 7px 13px; font-size:12px; font-weight:700;}
+.chip-removable button{width:20px; height:20px; border-radius:50%; border:none; background:var(--paper-soft); color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
+.chip-removable svg{width:11px; height:11px;}
+.spec-info{flex:1; min-width:0;}
+.spec-name-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.spec-name{font-weight:800; font-size:14.5px;}
+.spec-role{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.fav-btn{width:38px; height:38px; border-radius:50%; border:2.2px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:border-color .2s ease, transform .2s var(--ease);}
+.fav-btn.active{border-color:var(--ink); animation:favPop .4s var(--ease);}
+@keyframes favPop{0%{transform:scale(1);} 40%{transform:scale(1.25);} 100%{transform:scale(1);}}
+.fav-btn:active{transform:scale(.85);}
+.fav-btn svg{width:16px; height:16px; transition:transform .2s var(--ease);}
+.spec-services{font-size:11.5px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.contact-icons-row{display:flex; gap:6px; margin-top:9px;}
+.contact-icon-mini{width:26px; height:26px; border-radius:50%; border:1.3px solid var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted); flex-shrink:0;}
+.contact-icon-mini svg{width:12px; height:12px;}
+
+.empty-state{text-align:center; padding:36px 10px; animation:fadeIn .5s var(--ease) both;}
+.empty-icon{width:56px; height:56px; border-radius:50%; border:1.5px dashed var(--line); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; color:var(--muted);}
+.empty-icon svg{width:24px; height:24px;}
+.empty-title{font-weight:800; font-size:15px; margin-bottom:6px;}
+.empty-text{font-size:12.5px; color:var(--muted); line-height:1.5; max-width:240px; margin:0 auto;}
+
+.avatar-wrap{position:relative; width:104px; margin:8px auto 14px; animation:popIn .55s var(--ease) both;}
+.profile-avatar{width:116px; height:116px; border-radius:50%; background:var(--paper-soft); border:2.5px solid var(--line); display:flex; align-items:center; justify-content:center;}
+.profile-avatar svg{width:58px; height:58px;}
+.profile-fav-btn{position:absolute; top:-2px; right:-6px; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .2s var(--ease), border-color .2s ease;}
+.profile-fav-btn:active{transform:scale(.85);}
+.profile-fav-btn svg{width:16px; height:16px;}
+.profile-fav-btn.active{border-color:var(--ink);}
+.profile-name{font-family:var(--font-display); text-align:center; font-weight:700; font-size:19px; margin-bottom:4px;}
+.profile-role{text-align:center; color:var(--muted); font-size:13.5px; margin-bottom:22px;}
+.block-title{font-weight:800; font-size:12px; letter-spacing:.06em; color:var(--muted); margin:22px 0 8px;}
+.block-title:first-of-type{margin-top:0;}
+.about-text{font-size:13.5px; line-height:1.55; color:var(--ink-soft);}
+.service-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+.service-row svg{width:16px; height:16px; flex-shrink:0;}
+
+.contact-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); transition:background .2s ease;}
+.contact-row.tappable{cursor:pointer;}
+.contact-row.tappable:hover{background:var(--paper-soft);}
+.contact-icon{width:36px; height:36px; border-radius:50%; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.contact-icon svg{width:16px; height:16px;}
+.contact-text-wrap{flex:1; min-width:0;}
+.contact-label{font-weight:700; font-size:13px;}
+.contact-value{font-size:12px; color:var(--muted); margin-top:1px;}
+.contact-action{flex-shrink:0; padding:9px 13px; font-size:11.5px; font-weight:700; border-radius:999px; background:var(--ink); color:var(--paper); border:none; cursor:pointer; font-family:inherit; white-space:nowrap; transition:transform .2s var(--ease), opacity .2s ease;}
+.copy-btn{flex-shrink:0; width:32px; height:32px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:border-color .2s ease, transform .2s var(--ease);}
+.copy-btn:active{transform:scale(0.9);}
+.copy-btn svg{width:15px; height:15px;}
+.contact-action:hover{opacity:.85;}
+.contact-action:active{transform:scale(.95);}
+
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-question{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:15px 2px; cursor:pointer; font-weight:700; font-size:13.5px; transition:padding-left .2s var(--ease);}
+.faq-question:hover{padding-left:4px;}
+.faq-question svg{width:16px; height:16px; flex-shrink:0; transition:transform .3s var(--ease);}
+.faq-item.open .faq-question svg{transform:rotate(180deg);}
+.faq-answer{max-height:0; overflow:hidden; transition:max-height .32s var(--ease);}
+.faq-item.open .faq-answer{max-height:320px;}
+.faq-answer-inner{padding:0 2px 16px; font-size:13px; color:var(--muted); line-height:1.55;}
+
+.profile-footer{text-align:center; margin-top:28px; padding-top:16px; border-top:1px solid var(--line);}
+.profile-id{font-size:11px; color:var(--muted); letter-spacing:.03em;}
+.member-since{font-size:11px; color:var(--muted); letter-spacing:.03em; margin-top:2px;}
+.report-link{display:block; margin:8px auto 0; font-size:12px; color:var(--muted); text-decoration:underline; text-underline-offset:2px; cursor:pointer; background:none; border:none; font-family:inherit; padding:4px;}
+.report-link:hover{color:var(--ink);}
+
+.map-preview{height:56px; border-radius:var(--radius-md); background-image:repeating-linear-gradient(45deg,var(--stripe-a),var(--stripe-a) 10px,var(--stripe-b) 10px,var(--stripe-b) 20px); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:8px; color:var(--ink); transition:border-color .2s ease, transform .2s var(--ease);}
+.map-preview:hover{border-color:var(--ink); transform:translateY(-1px);}
+.map-preview svg{width:20px; height:20px;}
+.location-address{font-size:12.5px; color:var(--muted);}
+
+.verified-badge{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; border:2px solid var(--ink); border-radius:999px; padding:6px 12px;}
+.verified-badge svg{width:12px; height:12px;}
+.verified-badge.chip-fill{background:var(--ink); color:var(--paper);}
+.badges-row{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 0 20px; animation:fadeIn .5s var(--ease) both;}
+.verified-mini{width:13px; height:13px; flex-shrink:0;}
+.pro-chip{font-size:10px; font-weight:800; background:var(--ink); color:var(--paper); border-radius:6px; padding:1px 6px; line-height:1.5;}
+.top-ribbon{position:absolute; top:12px; right:12px; background:var(--ink); color:var(--paper); font-size:10px; font-weight:800; padding:3px 9px; border-radius:6px; letter-spacing:.02em;}
+.claim-block{text-align:center; margin:18px 0 4px;}
+.claim-link{font-size:12.5px; font-weight:700; color:var(--muted); background:none; border:none; text-decoration:underline; cursor:pointer; font-family:inherit; transition:color .2s ease;}
+.claim-link:hover{color:var(--ink);}
+.code-chip{display:block; text-align:center; font-size:20px; font-weight:900; letter-spacing:.06em; border:1.5px dashed var(--line); border-radius:var(--radius-md); padding:16px; margin:14px 0;}
+
+.status-chip{display:inline-block; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; border:1.3px solid var(--line); color:var(--muted);}
+.status-chip.published{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.status-chip.rejected{border-style:dashed;}
+.cabinet-actions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+.cabinet-actions .subcat-chip{flex:1; text-align:center;}
+
+.admin-detail-row{font-size:12.5px; padding:7px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px;}
+.admin-detail-row span:first-child{color:var(--muted); flex-shrink:0;}
+.admin-detail-row span:last-child{text-align:right;}
+.admin-detail-row:last-of-type{border-bottom:none;}
+.admin-actions{display:flex; gap:8px; margin-top:14px;}
+.btn-reject{flex:1; background:var(--paper); color:var(--ink); border:1.5px solid var(--ink); border-radius:999px; padding:11px; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; transition:background .2s ease, color .2s ease, transform .2s var(--ease);}
+.btn-reject:hover{background:var(--ink); color:var(--paper);}
+.btn-reject:active{transform:scale(.96);}
+.btn-approve{flex:1; background:var(--ink); color:var(--paper); border:none; border-radius:999px; padding:11px; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; transition:opacity .2s ease, transform .2s var(--ease);}
+.btn-approve:hover{opacity:.85;}
+.btn-approve:active{transform:scale(.96);}
+
+.menu-divider{border-top:1px solid var(--line); margin-top:8px; padding-top:12px;}
+.menu-divider-label{font-size:10px; font-weight:800; color:var(--muted); letter-spacing:.06em; margin-bottom:4px;}
+
+.benefit-row{display:flex; align-items:center; gap:10px; padding:8px 0; font-size:13px;}
+.benefit-row svg{width:15px; height:15px; flex-shrink:0;}
+.price-row{display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:16px 0; font-weight:800; font-size:14px;}
+.duration-row{display:flex; gap:8px; margin-bottom:16px;}
+.duration-option{flex:1; border:2.2px solid var(--line); border-radius:16px; padding:14px; text-align:center; cursor:pointer; transition:border-color .2s var(--ease), background .2s ease, transform .2s var(--ease);}
+.duration-option:hover{transform:translateY(-1px);}
+.duration-option.active{border-color:var(--ink); background:var(--paper-soft);}
+.duration-option .d-label{font-weight:800; font-size:13px;}
+.duration-option .d-price{font-size:11.5px; color:var(--muted); margin-top:2px;}
+
+.cta-space{height:76px;}
+.sticky-cta{position:absolute; left:0; right:0; bottom:0; padding:14px 20px calc(14px + env(safe-area-inset-bottom)); background:linear-gradient(to top, var(--paper) 70%, var(--paper-clear)); animation:fadeIn .4s var(--ease) both;}
+.btn-full{width:100%; background:var(--ink); color:var(--paper); border:none; border-radius:999px; padding:18px; font-size:14px; font-weight:700; font-family:var(--font-body); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform .2s var(--ease), opacity .2s ease;}
+.btn-full:hover{opacity:.88;}
+.btn-full:active{transform:scale(.97);}
+.btn-full svg{width:16px; height:16px;}
+
+.overlay{position:absolute; inset:0; background:var(--overlay); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .3s var(--ease); z-index:20;}
+.overlay.open{opacity:1; pointer-events:auto;}
+.side-menu{position:absolute; top:0; bottom:0; left:0; width:76%; max-width:280px; background:var(--paper); z-index:21; padding:22px 20px; transform:translateX(-100%); transition:transform .38s var(--ease-soft); display:flex; flex-direction:column; gap:2px;}
+.side-menu.open{transform:translateX(0);}
+.side-menu .logo-badge{margin:4px 0 22px;}
+.menu-item{display:flex; align-items:center; gap:16px; padding:15px 4px; border-bottom:1px solid var(--line); font-weight:700; font-size:14.5px; cursor:pointer; transition:padding-left .2s var(--ease), color .2s ease;}
+.menu-item:hover{padding-left:8px;}
+.menu-item svg{width:21px; height:21px; stroke-width:2.2; flex-shrink:0;}
+
+.sheet{position:absolute; left:0; right:0; bottom:0; max-height:72%; background:var(--paper); z-index:22; border-radius:24px 24px 0 0; padding:18px 20px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .4s var(--ease-soft); overflow-y:auto;}
+.sheet.open{transform:translateY(0);}
+.sheet-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.sheet-title{font-family:var(--font-display); font-weight:700; font-size:15px;}
+.sheet-option{display:flex; align-items:center; justify-content:space-between; padding:14px 2px; border-bottom:1px solid var(--line); font-weight:700; font-size:14px; cursor:pointer; transition:padding-left .2s var(--ease);}
+.sheet-option:hover{padding-left:6px;}
+.sheet-option .check{width:16px; height:16px; opacity:0; transition:opacity .2s ease, transform .2s var(--ease); transform:scale(.6);}
+.sheet-option.active .check{opacity:1; transform:scale(1);}
+
+.progress-dots{display:flex; gap:6px; margin:4px 0 20px;}
+.progress-dot{flex:1; height:4px; border-radius:999px; background:var(--line); transition:background .3s ease;}
+.progress-dot.active{background:var(--ink);}
+.form-row{display:flex; align-items:center; justify-content:space-between; padding:14px 2px; border-bottom:1px solid var(--line); cursor:pointer; transition:padding-left .2s var(--ease);}
+.form-row:hover{padding-left:4px;}
+.form-row.disabled{opacity:.4; cursor:default;}
+.form-row.disabled:hover{padding-left:2px;}
+.form-row-label{font-weight:700; font-size:13.5px;}
+.form-row-value{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:700;}
+.form-row-value svg{width:14px; height:14px;}
+.field-label{font-weight:800; font-size:11.5px; letter-spacing:.05em; color:var(--muted); margin:22px 0 8px;}
+.field-label:first-of-type{margin-top:4px;}
+.field-input{width:100%; border:2.2px solid var(--line); border-radius:16px; padding:14px 16px; font-size:14px; font-family:inherit; outline:none; background:var(--paper); color:var(--ink); transition:border-color .2s ease, box-shadow .2s ease;}
+.field-input:focus{border-color:var(--ink); box-shadow:0 0 0 3px var(--focus-ring);}
+textarea.field-input{resize:vertical; min-height:80px; line-height:1.4;}
+.chip-toggle-row{display:flex; gap:8px; flex-wrap:wrap;}
+.chip-toggle{border:2.2px solid var(--line); border-radius:999px; padding:11px 18px; font-size:13px; font-weight:700; cursor:pointer; background:var(--paper); font-family:inherit; transition:background .2s var(--ease), color .2s var(--ease), border-color .2s ease, transform .2s var(--ease);}
+.chip-toggle:hover{transform:translateY(-1px);}
+.chip-toggle.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.service-input-row{display:flex; gap:8px; margin-bottom:8px; align-items:center;}
+.service-input-row .field-input{flex:1;}
+.remove-btn{width:32px; height:32px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:border-color .2s ease, transform .2s var(--ease);}
+.remove-btn:hover{border-color:var(--ink); transform:rotate(90deg);}
+.remove-btn svg{width:14px; height:14px;}
+.add-link-btn{font-weight:700; font-size:13px; color:var(--ink); background:none; border:none; padding:8px 0; cursor:pointer; display:flex; align-items:center; gap:6px; font-family:inherit; transition:gap .2s var(--ease), opacity .2s ease;}
+.add-link-btn:hover{gap:10px; opacity:.75;}
+.add-link-btn svg{width:16px; height:16px; flex-shrink:0;}
+.toggle-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:6px 0 16px;}
+.toggle-switch{width:52px; height:30px; border-radius:999px; background:var(--line); position:relative; cursor:pointer; flex-shrink:0; transition:background .25s var(--ease);}
+.toggle-switch.on{background:var(--ink);}
+.toggle-knob{position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%; background:var(--paper); transition:left .28s var(--ease-soft); box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle-switch.on .toggle-knob{left:24px;}
+.review-block{border:1.5px solid var(--line); border-radius:var(--radius-md); padding:6px 16px; margin-bottom:14px;}
+.review-row{display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:12.5px;}
+.review-row:last-child{border-bottom:none;}
+.review-row-label{color:var(--muted); flex-shrink:0;}
+.review-row-value{font-weight:700; text-align:right;}
+.note-text{font-size:12px; color:var(--muted); line-height:1.5;}
+/* статистика анкеты для владельца */
+.stat-tiles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;}
+.stat-tile{background:var(--paper-soft); border-radius:18px; padding:14px;}
+.stat-tile-num{font-family:var(--font-display); font-weight:800; font-size:22px; line-height:1;}
+.stat-tile-label{font-size:11px; color:var(--muted); font-weight:700; margin-top:6px; line-height:1.3;}
+.mini-chart{display:flex; align-items:flex-end; gap:2px; height:72px; padding:6px 0; border-bottom:1px solid var(--line);}
+.mini-chart div{flex:1; background:var(--ink); border-radius:2px 2px 0 0; min-height:2px;}
+.mini-chart div.zero{background:var(--line);}
+.mini-chart-legend{display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); margin-top:4px;}
+.kv-row{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px;}
+.kv-row b{font-weight:800;}
+.success-wrap{text-align:center; padding:70px 10px 20px; animation:fadeIn .6s var(--ease) both;}
+.success-icon{width:72px; height:72px; border-radius:50%; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; animation:popIn .6s var(--ease) .1s both;}
+.success-icon svg{width:32px; height:32px;}
+.success-title{font-family:var(--font-display); font-weight:700; font-size:17px; margin-bottom:8px;}
+.success-text{font-size:13px; color:var(--muted); line-height:1.5; max-width:260px; margin:0 auto;}
+
+.toast{position:absolute; left:50%; bottom:26px; transform:translate(-50%,12px); background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:999px; font-size:12.5px; font-weight:700; opacity:0; pointer-events:none; transition:all .35s var(--ease-soft); z-index:30; white-space:nowrap; max-width:88%; text-align:center;}
+.toast.show{opacity:1; transform:translate(-50%,0);}
+/* кружок загрузки — один на всё приложение, без текста */
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader{display:flex; justify-content:center; align-items:center; padding:32px 0; width:100%;}
+.spinner{width:26px; height:26px; border:2.5px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite; flex-shrink:0;}
+.toast .spinner{width:16px; height:16px; border-width:2px; border-color:var(--muted); border-top-color:var(--paper); display:inline-block; vertical-align:middle;}
+
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ================= HOME ================= -->
+  <div class="screen active" id="screen-home">
+    <div class="topbar">
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+      <div class="city-pill" id="city-pill" onclick="openCityModal()">
+        <svg class="pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span class="city-pill-text" id="city-label">СОФИЯ</span>
+        <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+
+    <div class="logo-badge home-logo"><span>КРУГ</span></div>
+    <div class="headline">УСЛУГИ ДЛЯ СВОИХ.<br>ЗА ГРАНИЦЕЙ.</div>
+    <div class="city-line">
+      <button onclick="openCityModal()" aria-label="Сменить город">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="city-line-label">—</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <div class="search-box">
+      <form class="search-wrap" onsubmit="event.preventDefault(); submitHomeSearch();">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="home-search-input" enterkeyhint="search" autocomplete="off" placeholder="Кого ищете? Например, «стоматолог»" oninput="renderSuggestions(this.value)" onfocus="renderSuggestions(this.value)" onblur="setTimeout(hideSuggestions, 150)">
+        <button type="submit" class="search-go" aria-label="Искать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>
+      </form>
+      <div class="suggest-list" id="suggest-list"></div>
+    </div>
+
+    <div class="section-label">КАТЕГОРИИ</div>
+    <div class="cat-grid" id="cat-scroll"></div>
+
+    <div id="home-sections"></div>
+  </div>
+
+  <!-- ================= LIST ================= -->
+  <div class="screen" id="screen-list">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="list-title" id="list-title">—</div>
+    <div id="list-items"></div>
+  </div>
+
+  <!-- ================= FAVORITES ================= -->
+  <div class="screen" id="screen-favorites">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="list-title">ИЗБРАННОЕ</div>
+    <div id="favorites-items"></div>
+  </div>
+
+  <!-- ================= ADD SPECIALIST ================= -->
+  <div class="screen" id="screen-add">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="step-label" id="add-step-label">ШАГ 1 ИЗ 5</div>
+    </div>
+    <div class="progress-dots" id="add-progress"></div>
+    <div id="add-step-content"></div>
+    <div class="cta-space"></div>
+  </div>
+  <div class="sticky-cta" id="add-cta" style="display:none;">
+    <div id="add-bottom-bar"></div>
+  </div>
+
+  <!-- ================= MY SERVICES (CABINET) ================= -->
+  <div class="screen" id="screen-cabinet">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="list-title">МОИ УСЛУГИ</div>
+    <div id="cabinet-items"></div>
+  </div>
+
+  <!-- ================= SUPPORT ================= -->
+  <div class="screen" id="screen-support">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="list-title">ПОДДЕРЖКА</div>
+
+    <div class="block-title">НАПИСАТЬ В ПОДДЕРЖКУ</div>
+    <div class="form-row" onclick="openSupportTopicPicker()">
+      <div class="form-row-label">Тема обращения</div>
+      <div class="form-row-value"><span id="support-topic-value">Выбрать</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>
+    </div>
+    <div style="margin-top:14px;">
+      <textarea class="field-input" id="support-message" placeholder="Опишите подробно, что случилось" style="min-height:110px;"></textarea>
+    </div>
+    <button class="btn-full" style="margin-top:14px;" onclick="submitSupportMessage()">Отправить</button>
+
+    <div class="block-title" style="margin-top:32px;">ЧАСТЫЕ ВОПРОСЫ</div>
+    <div id="faq-list"></div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="screen" id="screen-settings">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="list-title">НАСТРОЙКИ</div>
+
+    <div class="block-title">ЯЗЫК ПРИЛОЖЕНИЯ</div>
+    <div class="form-row" onclick="openLanguagePicker()">
+      <div class="form-row-label">Язык интерфейса</div>
+      <div class="form-row-value"><span id="settings-lang-value">Русский</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>
+    </div>
+
+    <div class="block-title" style="margin-top:32px;">О ПРИЛОЖЕНИИ</div>
+    <div class="form-row" onclick="openPrivacyPolicy()">
+      <div class="form-row-label">Политика конфиденциальности</div>
+      <div class="form-row-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>
+    </div>
+  </div>
+
+  <!-- ================= PRO/BOOST PURCHASE SHEET ================= -->
+  <div class="overlay" id="moneyOverlay" onclick="closeMoneySheet()"></div>
+  <div class="sheet" id="moneySheet">
+    <div class="sheet-header">
+      <div class="sheet-title" id="money-title">—</div>
+      <div class="iconbtn" onclick="closeMoneySheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="money-content"></div>
+  </div>
+
+  <!-- ================= PROFILE ================= -->
+  <div class="screen" id="screen-profile">
+    <div class="topbar">
+      <div class="iconbtn" onclick="goBack()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="shareSpecialist()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg>
+      </div>
+      <div class="iconbtn" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </div>
+    </div>
+
+    <div class="avatar-wrap">
+      <div class="profile-avatar" id="profile-avatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></div>
+      <button class="profile-fav-btn" id="profile-fav-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 10-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg></button>
+    </div>
+    <div class="profile-name" id="p-name">—</div>
+    <div class="profile-role" id="p-role">—</div>
+    <div id="p-verified"></div>
+
+    <div class="block-title" id="p-about-title">ОБО МНЕ</div>
+    <div class="about-text" id="p-about">—</div>
+
+    <div class="block-title" id="p-services-title">УСЛУГИ</div>
+    <div id="tab-services"></div>
+
+    <div class="block-title">КОНТАКТЫ</div>
+    <div id="p-contacts"></div>
+
+    <div id="p-location"></div>
+    <div id="p-claim"></div>
+    <div class="profile-footer">
+      <div class="profile-id" id="p-id"></div>
+      <div class="member-since" id="p-member-since"></div>
+      <button class="report-link" onclick="reportSpecialist()">Пожаловаться на анкету</button>
+    </div>
+  </div>
+
+  <!-- ================= SIDE MENU ================= -->
+  <div class="overlay" id="overlay" onclick="closeMenu()"></div>
+  <div class="side-menu" id="sideMenu">
+    <div class="logo-badge"><span>КРУГ</span></div>
+    <div class="menu-item" onclick="goHome(); closeMenu();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Главная
+    </div>
+    <div class="menu-item" onclick="openFavorites();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 10-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg>Избранное
+    </div>
+    <div class="menu-item" onclick="openCabinet();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Мои услуги
+    </div>
+    <div class="menu-item" onclick="openAddForm();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Добавить специалиста
+    </div>
+    <div class="menu-item" onclick="openSupportScreen();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 .5c0 1.5-2.5 1.5-2.5 3.5"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Поддержка
+    </div>
+    <div class="menu-item" onclick="openSettingsScreen();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Настройки
+    </div>
+  </div>
+
+  <!-- ================= REUSABLE PICKER SHEET ================= -->
+  <div class="overlay" id="pickerOverlay" onclick="closePicker()"></div>
+  <div class="sheet" id="pickerSheet">
+    <div class="sheet-header">
+      <div class="sheet-title" id="picker-title">—</div>
+      <div class="iconbtn" onclick="closePicker()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="picker-list"></div>
+  </div>
+
+  <!-- ================= CLAIM OWNERSHIP SHEET ================= -->
+  <div class="overlay" id="claimOverlay" onclick="closeClaimSheet()"></div>
+  <div class="sheet" id="claimSheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Подтвердить анкету</div>
+      <div class="iconbtn" onclick="closeClaimSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="claim-content"></div>
+  </div>
+
+  <!-- ================= ПОХОЖАЯ АНКЕТА УЖЕ ЕСТЬ ================= -->
+  <div class="overlay" id="dupOverlay" onclick="closeDupSheet()"></div>
+  <div class="sheet" id="dupSheet" style="max-height:86%;">
+    <div class="sheet-header">
+      <div class="sheet-title">Похоже, он уже есть</div>
+      <div class="iconbtn" onclick="closeDupSheet()" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="dup-content"></div>
+  </div>
+
+  <!-- ================= EDIT OWN LISTING SHEET ================= -->
+  <div class="overlay" id="editOwnOverlay" onclick="closeEditOwnSheet()"></div>
+  <div class="sheet" id="editOwnSheet" style="max-height:86%;">
+    <div class="sheet-header">
+      <div class="sheet-title">Редактировать анкету</div>
+      <div class="iconbtn" onclick="closeEditOwnSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="edit-own-content"></div>
+  </div>
+
+  <!-- ================= OWNER STATS SHEET ================= -->
+  <div class="overlay" id="ownStatsOverlay" onclick="closeOwnStatsSheet()"></div>
+  <div class="sheet" id="ownStatsSheet" style="max-height:86%;">
+    <div class="sheet-header">
+      <div class="sheet-title">Статистика анкеты</div>
+      <div class="iconbtn" onclick="closeOwnStatsSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div id="own-stats-content"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+
+/* ---------- icon paths ---------- */
+const STAR = '<path d="M12 2l2.9 6.6L22 9.3l-5 4.9 1.3 7-6.3-3.5L5.7 21.2 7 14.2l-5-4.9 7.1-.7z"/>';
+const CHECK = '<path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+const GEAR = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>';
+const HEART = '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 10-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/>';
+
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  sparkle: STAR,
+  gear: GEAR,
+  doc:'<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/>',
+  cap:'<path d="M12 3l10 5-10 5L2 8z"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4"/>',
+  cup:'<path d="M5 8h11v7a4 4 0 01-4 4H9a4 4 0 01-4-4z"/><path d="M16 9h2a2 2 0 010 4h-2"/><line x1="7" y1="2" x2="7" y2="5"/><line x1="10" y1="2" x2="10" y2="5"/>',
+  car:'<path d="M4 16V9l2-4h12l2 4v7"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><path d="M4 13h16"/>',
+  box:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><line x1="12" y1="13" x2="12" y2="21"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="8" r="2.4"/><path d="M15.5 14c2.7.3 4.5 2.6 4.5 6"/>',
+  dumbbell:'<rect x="2" y="9" width="3" height="6" rx="1"/><rect x="19" y="9" width="3" height="6" rx="1"/><line x1="7" y1="12" x2="17" y2="12"/><rect x="5" y="7" width="2" height="10" rx="1"/><rect x="17" y="7" width="2" height="10" rx="1"/>',
+  smiley:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8 14c1 1.5 2.5 2 4 2s3-.5 4-2"/>',
+  paw:'<circle cx="7" cy="8" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="8" r="2"/><path d="M12 12c-3.5 0-6 2-6 5a2.5 2.5 0 004.5 1.5c.4-.5 1-.9 1.5-.9s1.1.4 1.5.9A2.5 2.5 0 0018 17c0-3-2.5-5-6-5z"/>',
+  building:'<rect x="4" y="3" width="16" height="18" rx="1"/><line x1="8" y1="7" x2="8" y2="7.01"/><line x1="12" y1="7" x2="12" y2="7.01"/><line x1="16" y1="7" x2="16" y2="7.01"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="9" y1="21" x2="9" y2="17"/><line x1="15" y1="21" x2="15" y2="17"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/>',
+  gift:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 8h18"/><path d="M12 8v13"/><path d="M12 8c-1.5-4-6-4-6-1 0 1.5 2 1.5 6 1z"/><path d="M12 8c1.5-4 6-4 6-1 0 1.5-2 1.5-6 1z"/>',
+  heart: HEART,
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+  telegram:'<path d="M21.9 2.6 2.7 10.1c-1.2.5-1.2 1.2-.2 1.5l4.9 1.5 1.9 5.8c.2.6.4.9.9.9.4 0 .6-.2.9-.5l2.1-2 4.3 3.2c.8.4 1.3.2 1.5-.7l2.8-13.3c.3-1.2-.4-1.7-1.2-1.3z"/>',
+  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9z"/>',
+  chevronRight:'<polyline points="9 6 15 12 9 18"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  xmark:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  thumb:'<path d="M7 10v11"/><path d="M15 5.9L14 10h5.8a2 2 0 012 2.3l-1.4 7A2 2 0 0118.5 21H7V10l4.3-7.3A1.6 1.6 0 0114.3 3.6z"/>'
+};
+
+/* ---------- data (загружается с сервера) ---------- */
+const API_BASE = 'https://krug-backend-production.up.railway.app';
+
+let CITIES = [];
+let CATEGORIES = [];
+let SPECIALISTS = {};
+let ALL_SPECIALISTS = {};
+
+// Данные, которые Telegram передаёт вместе с открытием приложения.
+// window.Telegram.WebApp появляется благодаря подключённому выше telegram-web-app.js.
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+const tgInitData = tg ? tg.initData : ''; // строка для заголовка x-telegram-init-data
+const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null; // {id, username, ...} — только для чтения на фронте, проверка всё равно на бэкенде
+
+// Telegram не разрешает боту первым писать пользователю, если тот открыл мини-приложение
+// не через обычный запуск бота (например, перешёл по ссылке "поделиться анкетой" от
+// друга) — сначала нужно явное разрешение. requestWriteAccess показывает системный
+// запрос Telegram "Разрешить этому боту писать вам" один раз; если разрешение уже
+// есть — ничего не показывает и просто молча подтверждает. Вызываем в те моменты,
+// когда пользователю действительно нужно будет получить уведомление в ответ
+// (подал анкету, подтвердил владение, написал в поддержку) — а не сразу при
+// открытии приложения, чтобы не выглядеть навязчиво для случайного гостя по ссылке.
+function ensureBotWriteAccess(){
+  try {
+    if(tg && typeof tg.requestWriteAccess === 'function' && (!tg.isVersionAtLeast || tg.isVersionAtLeast('6.9'))){
+      tg.requestWriteAccess(() => {});
+    }
+  } catch(e) { /* старая версия Telegram — просто нет этого метода, тихо игнорируем */ }
+}
+
+async function apiRequest(path, options){
+  const opts = options || {};
+  const headers = Object.assign({}, opts.headers || {});
+  // Если приложение открыто внутри Telegram — прикладываем initData ко всем запросам.
+  // Публичные роуты на бэкенде её просто игнорируют, а me/*-роуты без неё вернут 401.
+  if(tgInitData) headers['x-telegram-init-data'] = tgInitData;
+  const res = await fetch(API_BASE + path, Object.assign({}, opts, {headers}));
+  if(!res.ok){
+    let err = {};
+    try { err = await res.json(); } catch(e){}
+    throw new Error(err.error || ('Ошибка сервера: ' + path));
+  }
+  if(res.status === 204) return null;
+  return res.json();
+}
+
+/* ---------- статистика ---------- */
+// Сообщаем серверу о действиях с анкетами (просмотр, нажатие на контакт, "поделиться"),
+// чтобы владелец анкеты и админ видели статистику. Только внутри Telegram: сервер
+// принимает эти данные лишь с подписью Telegram. Ошибки молча игнорируем —
+// статистика не должна мешать пользоваться приложением.
+function trackEvent(specialistId, type, extra){
+  if(!tgInitData || !specialistId) return;
+  apiRequest('/api/track/event', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(Object.assign({specialistId, type}, extra || {}))
+  }).catch(() => {});
+}
+// Сообщаем, что приложение открыто. Откуда пришёл человек (рекламная ссылка или
+// "поделиться анкетой"), сервер берёт из подписанных данных Telegram сам.
+// Ответ может содержать анкету, которую нужно сразу открыть (реклама конкретного специалиста).
+async function trackAppOpen(){
+  if(!tgInitData) return null;
+  try {
+    return await apiRequest('/api/track/open', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({platform: tg && tg.platform ? String(tg.platform) : null})
+    });
+  } catch(e){
+    return null;
+  }
+}
+// Откуда открыли анкету — для статистики владельца ("из каталога", "из поиска"…)
+let currentListSource = 'catalog';
+function viewSourceFor(returnTo){
+  if(returnTo === 'favorites') return 'favorites';
+  if(returnTo === 'cabinet') return 'cabinet';
+  if(returnTo === 'home') return 'home';
+  if(returnTo === 'list') return currentListSource;
+  return 'other';
+}
+
+// Кружок с фото — или, если фото нет, с первыми буквами имени (вместо безликого силуэта)
+function initialsOf(name){
+  const words = String(name || '').replace(/[«»"'()]/g, ' ').trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
+  const letters = words.slice(0, 2).map(w => (w.match(/[\p{L}\p{N}]/u) || [''])[0]).join('');
+  return (letters || 'К').toUpperCase();
+}
+function initialsHtml(name){ return `<span class="initials">${escapeAttr(initialsOf(name))}</span>`; }
+// Фото не загрузилось — показываем буквы (имя берём из data-атрибута картинки)
+function avatarFallback(img){
+  const parent = img.parentElement;
+  if(parent) parent.innerHTML = initialsHtml(img.getAttribute('data-name'));
+}
+function photoUrl(spec){
+  const v = spec.updatedAt ? '?v=' + encodeURIComponent(spec.updatedAt) : '';
+  return `${API_BASE}/api/specialists/${spec.id}/photo${v}`;
+}
+function avatarHtml(spec){
+  if(!spec.hasPhoto) return initialsHtml(spec.name);
+  return `<img src="${photoUrl(spec)}" alt="" loading="lazy" data-name="${escapeAttr(spec.name)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="avatarFallback(this)">`;
+}
+// Приводим данные специалиста от сервера к тому виду, который ждёт остальной код
+function mapApiSpecialist(s){
+  return {
+    id: s.id,
+    name: s.name,
+    role: s.role,
+    about: s.about || '',
+    services: Array.isArray(s.services) ? s.services : [],
+    contacts: {
+      telegram: s.contactsTelegram || undefined,
+      instagram: s.contactsInstagram || undefined,
+      phone: s.contactsPhone || undefined,
+      website: s.contactsWebsite || undefined
+    },
+    location: s.locationAddress ? {address: s.locationAddress} : null,
+    catId: s.categoryId,
+    subcatId: s.subcategoryId,
+    cityId: s.cityId,
+    worksOnline: !!s.worksOnline,
+    status: s.status || 'published',
+    rejectionReason: s.rejectionReason,
+    editRejectionReason: s.editRejectionReason,
+    pendingChanges: s.pendingChanges || null,
+    hasPendingChanges: !!s.hasPendingChanges,
+    extraSubcategories: Array.isArray(s.extraSubcategories) ? s.extraSubcategories : [],
+    verified: !!s.verified,
+    pro: !!s.pro,
+    proExpiresAt: s.proExpiresAt || null,
+    proRecurring: !!s.proRecurring,
+    boosted: !!s.boosted,
+    boostedUntil: s.boostedUntil || null,
+    trialBoostAvailable: !!s.trialBoostAvailable,
+    recommendCount: s.recommendCount || 0,
+    hasPhoto: !!s.hasPhoto,
+    updatedAt: s.updatedAt || null,
+    createdAt: s.createdAt || null,
+    publicId: s.publicId || null
+  };
+}
+
+function mapApiCategory(c){
+  return {
+    id: c.id, label: c.label, icon: c.icon,
+    subcats: (c.subcategories || []).map(sc => ({id: sc.id, label: sc.label}))
+  };
+}
+
+// Загружает категории/города/цены с сервера один раз при открытии приложения.
+// Раньше здесь же одним запросом тянулись ВСЕ анкеты по всем городам и странам —
+// с ростом каталога до тысяч анкет это стало бы огромным и бессмысленным трафиком
+// (пользователь в моменте видит от силы десяток карточек одной подкатегории одного
+// города). Теперь анкеты подгружаются по запросу: при открытии конкретной подкатегории
+// (см. openSubcategory), через поиск (см. performSearch) или по id (см. openProfileById).
+/* ---------- кэш на устройстве ---------- */
+// Каталог (категории, города), цены и списки анкет сохраняем на телефоне, чтобы при
+// каждом открытии приложения не спрашивать сервер заново. Если сервер недоступен —
+// показываем то, что сохранено, даже если оно устарело. Хранилище браузера может
+// быть недоступно (приватный режим) — тогда просто работаем без кэша.
+const CACHE_PREFIX = 'krug_cache_v2:'; // v2: новый формат анкет (hasPhoto, рекомендации, онлайн)
+const CATALOG_CACHE_MS = 6 * 60 * 60 * 1000;   // категории и города меняются редко
+const PRICES_CACHE_MS = 30 * 60 * 1000;        // цены — чаще, но итоговую сумму всё равно показывает Telegram при оплате
+const LIST_CACHE_MS = 10 * 60 * 1000;          // списки анкет в разделе
+const LIST_CACHE_MAX = 30;                     // сколько последних разделов помнить
+function cacheRead(key){
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e){ return null; }
+}
+function cacheWrite(key, data){
+  const value = JSON.stringify({t: Date.now(), data});
+  try { localStorage.setItem(CACHE_PREFIX + key, value); }
+  catch(e){
+    // Место закончилось — удаляем сохранённые списки анкет и пробуем ещё раз
+    cacheClearLists();
+    try { localStorage.setItem(CACHE_PREFIX + key, value); } catch(e2){}
+  }
+}
+function cacheListKeys(){
+  const keys = [];
+  try {
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(CACHE_PREFIX + 'list:') === 0) keys.push(k);
+    }
+  } catch(e){}
+  return keys;
+}
+// Старые сохранённые данные прошлой версии приложения больше не нужны
+function cacheDropOldVersions(){
+  try {
+    const old = [];
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf('krug_cache_') === 0 && k.indexOf(CACHE_PREFIX) !== 0) old.push(k);
+    }
+    old.forEach(k => localStorage.removeItem(k));
+  } catch(e){}
+}
+function cacheClearLists(){
+  cacheListKeys().forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+}
+// Оставляем только последние LIST_CACHE_MAX списков, чтобы не забивать память телефона
+function cachePruneLists(){
+  const entries = cacheListKeys().map(k => {
+    let t = 0;
+    try { t = JSON.parse(localStorage.getItem(k)).t || 0; } catch(e){}
+    return {k, t};
+  }).sort((a, b) => b.t - a.t);
+  entries.slice(LIST_CACHE_MAX).forEach(e => { try { localStorage.removeItem(e.k); } catch(err){} });
+}
+// Берёт свежие данные из кэша, иначе спрашивает сервер; если сервер не ответил —
+// отдаёт устаревшую копию из кэша (лучше старые данные, чем пустой экран).
+async function cachedApi(key, path, maxAgeMs){
+  const cached = cacheRead(key);
+  if(cached && Date.now() - cached.t < maxAgeMs) return cached.data;
+  try {
+    const data = await apiRequest(path);
+    cacheWrite(key, data);
+    return data;
+  } catch(e){
+    if(cached) return cached.data;
+    throw e;
+  }
+}
+
+async function loadPublicData(){
+  const [categories, cities, prices] = await Promise.all([
+    cachedApi('categories', '/api/categories', CATALOG_CACHE_MS),
+    cachedApi('cities', '/api/cities', CATALOG_CACHE_MS),
+    cachedApi('prices', '/api/prices', PRICES_CACHE_MS)
+  ]);
+
+  PRO_PRICE = prices.pro_price;
+  BOOST_PRICES = {7: prices.boost_price_7, 30: prices.boost_price_30};
+
+  CATEGORIES = categories.map(mapApiCategory);
+  CITIES = cities.map(c => ({id: c.id, label: c.label, country: c.country}));
+
+  SPECIALISTS = {};
+  ALL_SPECIALISTS = {};
+}
+
+const CONTACT_ORDER = ['telegram','phone','instagram','website'];
+const CONTACT_LABELS = {telegram:'Telegram', phone:'Телефон', instagram:'Instagram', website:'Сайт'};
+
+/* ---------- state ---------- */
+let currentCity = localStorage.getItem('krug_city') || 'sofia';
+let currentListCatId = null;
+let currentListSubId = null;
+let favorites = new Set();
+let currentProfileId = null;
+let lastListSpecs = [];
+let lastListReturnTo = 'list';
+let pickerOnSelect = null;
+let addForm = null;
+let editForm = null;
+let MY_LISTING_IDS = new Set();
+let moneySpecId = null;
+let supportTopicId = null;
+let moneyType = null;
+let selectedBoostDays = 7;
+// Значения по умолчанию — используются на долю секунды, пока не пришёл ответ
+// от /api/prices ниже (loadPublicData); реальные цифры задаются в админке.
+let PRO_PRICE = 500;
+let BOOST_PRICES = {7:200, 30:600};
+
+/* ---------- helpers ---------- */
+function cityLabel(){ const c = CITIES.find(x => x.id === currentCity); return c ? c.label : ''; }
+const COUNTRY_LABELS_RU = {Bulgaria: 'Болгария', Poland: 'Польша'};
+function countryLabelRu(country){ return COUNTRY_LABELS_RU[country] || country; }
+// Полноценное HTML-экранирование — раньше здесь была функция, которая экранировала
+// только кавычки, и её везде использовали для вставки данных, введённых специалистом
+// (имя, о себе, услуги, контакты), прямо в innerHTML. Это был настоящий хранимый XSS:
+// достаточно было указать в имени или услуге <img src=x onerror="..."> — и код бы
+// выполнился в браузере каждого, кто открыл карточку (а в админке — при простом
+// просмотре анкеты на модерации, ещё до решения одобрить/отклонить).
+function escapeAttr(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function chevronRight(){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.chevronRight}</svg>`; }
+function sortForDisplay(specs){
+  const boosted = specs.filter(s => s.boosted);
+  const pro = specs.filter(s => !s.boosted && s.pro);
+  const rest = specs.filter(s => !s.boosted && !s.pro);
+  for(let i = boosted.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [boosted[i], boosted[j]] = [boosted[j], boosted[i]];
+  }
+  return [...boosted, ...pro, ...rest];
+}
+
+/* ---------- категории на главной ---------- */
+// Сетка кружков: нажатие открывает шторку со списком подкатегорий
+function renderCategoryScroll(){
+  document.getElementById('cat-scroll').innerHTML = CATEGORIES.map(c => `
+    <button class="cat-chip" onclick="openCategorySheet('${c.id}')">
+      <div class="cat-circle"><svg viewBox="0 0 24 24" fill="${c.icon==='sparkle'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[c.icon] || ICONS.briefcase}</svg></div>
+      <span>${escapeAttr(c.label)}</span>
+    </button>
+  `).join('');
+}
+function openCategorySheet(catId){
+  const cat = CATEGORIES.find(c => c.id === catId);
+  if(!cat) return;
+  openPicker(cat.label, cat.subcats, null, (subId) => openSubcategory(catId, subId));
+}
+
+/* ---------- подборки на главной ---------- */
+// «Вы недавно смотрели» (хранится на телефоне), «Популярное» и «Новые в вашем городе»
+// (с сервера, сохраняются на телефоне на 10 минут для каждого города).
+const HOME_CACHE_MS = 10 * 60 * 1000;
+let homeData = null;
+let homeDataCity = null;
+let recentSpecs = [];
+async function loadHomeSections(){
+  const city = currentCity;
+  const recentIds = readRecent();
+  const [home, recent] = await Promise.all([
+    cachedApi('home:' + city, '/api/home?cityId=' + encodeURIComponent(city), HOME_CACHE_MS).catch(() => null),
+    recentIds.length ? apiRequest('/api/specialists?ids=' + recentIds.join(',')).catch(() => null) : Promise.resolve([])
+  ]);
+  if(city !== currentCity) return; // пока грузилось, сменили город
+  if(home){
+    homeData = {fresh: listFromApi(home.fresh || []), popular: listFromApi(home.popular || [])};
+    homeDataCity = city;
+  }
+  if(recent) recentSpecs = listFromApi(recent);
+  renderHomeSections();
+}
+function personChipHtml(spec, source){
+  return `<button class="person-chip" onclick="openProfileById(${spec.id}, 'home', '${source}')">
+    <div class="avatar ${spec.boosted ? 'boosted' : ''}">${avatarHtml(spec)}</div>
+    <div class="person-name">${escapeAttr(spec.name)}</div>
+    <div class="person-role">${escapeAttr(spec.role)}</div>
+  </button>`;
+}
+function homeSectionHtml(title, specs, source){
+  if(!specs || !specs.length) return '';
+  return `<div class="home-section">
+    <div class="section-label">${title}</div>
+    <div class="people-scroll">${specs.map(s => personChipHtml(s, source)).join('')}</div>
+  </div>`;
+}
+function renderHomeSections(){
+  const box = document.getElementById('home-sections');
+  if(!box) return;
+  // Порядок недавно открытых — как на телефоне (самые свежие первыми)
+  const order = readRecent();
+  // Анкеты, открытые в этот раз, уже есть в памяти — берём их оттуда
+  const recent = order.map(id => {
+    const known = ALL_SPECIALISTS[id];
+    return known && known.status === 'published' ? known : recentSpecs.find(s => s.id === id);
+  }).filter(Boolean);
+  const data = homeDataCity === currentCity ? homeData : null;
+  box.innerHTML = homeSectionHtml('ВЫ НЕДАВНО СМОТРЕЛИ', recent, 'home')
+    + (data ? homeSectionHtml('ПОПУЛЯРНОЕ В ГОРОДЕ', data.popular, 'home') + homeSectionHtml('НОВЫЕ В ГОРОДЕ', data.fresh, 'home') : '');
+}
+
+/* ---------- list ---------- */
+// Уже открытые сочетания "подкатегория+город" сохраняются на телефоне на 10 минут
+// (LIST_CACHE_MS, см. кэш выше) — и при возврате в раздел, и при повторном открытии
+// приложения сервер не спрашивается заново. Дольше не держим, чтобы новые анкеты и
+// купленные бусты появлялись в списке без большой задержки.
+function listFromApi(results){
+  const specs = results.map(mapApiSpecialist);
+  specs.forEach(s => { ALL_SPECIALISTS[s.id] = s; });
+  return specs;
+}
+
+async function openSubcategory(catId, subId){
+  currentListSource = 'catalog';
+  currentListCatId = catId;
+  currentListSubId = subId;
+  const cat = CATEGORIES.find(c => c.id === catId);
+  const sub = cat.subcats.find(s => s.id === subId);
+  document.getElementById('list-title').textContent = sub.label.toUpperCase() + ', ' + cityLabel().toUpperCase();
+  showScreen('list');
+
+  const requestCity = currentCity;
+  const cacheKey = 'list:' + subId + '__' + requestCity;
+  const cached = cacheRead(cacheKey);
+  if(cached && (Date.now() - cached.t) < LIST_CACHE_MS){
+    renderList(sortForDisplay(listFromApi(cached.data)), 'list');
+    return;
+  }
+
+  document.getElementById('list-items').innerHTML = LOADER_HTML;
+  try {
+    const params = new URLSearchParams({subcategoryId: subId, cityId: requestCity});
+    let results;
+    try {
+      results = await apiRequest('/api/specialists?' + params.toString());
+      cacheWrite(cacheKey, results);
+      cachePruneLists();
+    } catch(err){
+      // Нет связи — показываем последнюю сохранённую версию раздела, если она есть
+      if(!cached) throw err;
+      results = cached.data;
+    }
+    const specs = listFromApi(results);
+    // Пока грузилось — пользователь мог уйти в другую подкатегорию или сменить город;
+    // в этом случае не подменяем то, что он уже смотрит, результатом старого запроса.
+    if(currentListSubId === subId && currentCity === requestCity){
+      renderList(sortForDisplay(specs), 'list');
+    }
+  } catch(e) {
+    if(currentListSubId === subId && currentCity === requestCity){
+      document.getElementById('list-items').innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">Не удалось загрузить список</div>
+          <div class="empty-text">Проверьте подключение к интернету и попробуйте ещё раз.</div>
+        </div>`;
+    }
+  }
+}
+function renderList(specs, returnTo, emptyHtml){
+  lastListSpecs = specs; lastListReturnTo = returnTo;
+  document.getElementById('list-items').innerHTML = specs.length
+    ? specs.map(s => renderSpecialistCard(s, returnTo)).join('')
+    : (emptyHtml || emptyStateHtml());
+}
+function renderCurrentList(){ renderList(lastListSpecs, lastListReturnTo); }
+
+/* ---------- поиск ---------- */
+// Тот же поиск, что и через "@krugspace_bot" в чатах: понимает окончания слов,
+// ищет по услугам, категориям и подкатегориям. Сначала — в выбранном городе
+// (плюс те, кто работает онлайн по стране); если там пусто — можно искать везде.
+let lastSearchQuery = '';
+function submitHomeSearch(){
+  const input = document.getElementById('home-search-input');
+  hideSuggestions();
+  input.blur();
+  performSearch(input.value);
+}
+async function performSearch(rawQuery, everywhere){
+  const query = (rawQuery || '').trim();
+  if(!query) return;
+  lastSearchQuery = query;
+  currentListSource = 'search';
+  currentListSubId = null;
+
+  document.getElementById('list-title').textContent = 'ПОИСК: ' + query.toUpperCase() + (everywhere ? '' : ', ' + cityLabel().toUpperCase());
+  document.getElementById('list-items').innerHTML = LOADER_HTML;
+  showScreen('list');
+
+  try {
+    const params = new URLSearchParams({search: query});
+    if(!everywhere) params.set('cityId', currentCity);
+    const results = await apiRequest('/api/specialists?' + params.toString());
+    if(lastSearchQuery !== query) return; // пока ждали, человек начал другой поиск
+    const specs = listFromApi(results);
+    const tryEverywhere = everywhere ? '' : `<button class="btn-full" style="margin-top:16px;" onclick="performSearch(lastSearchQuery, true)">Искать во всех городах</button>`;
+    renderList(specs, 'list', `
+      <div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS.gift}</svg></div>
+        <div class="empty-title">Ничего не найдено${everywhere ? '' : ' в этом городе'}</div>
+        <div class="empty-text">Попробуйте другое слово или посмотрите категории на главной.</div>
+        ${tryEverywhere}
+      </div>`);
+  } catch(e) {
+    document.getElementById('list-items').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-title">Не удалось выполнить поиск</div>
+        <div class="empty-text">Проверьте подключение к интернету и попробуйте ещё раз.</div>
+      </div>`;
+  }
+}
+// Подсказки при наборе: подходящие подкатегории из каталога (он уже загружен
+// на телефоне, поэтому подсказки появляются мгновенно, без запросов к серверу)
+function searchStem(word){
+  if(word.length >= 6) return word.slice(0, -2);
+  if(word.length === 5) return word.slice(0, -1);
+  return word;
+}
+function renderSuggestions(raw){
+  const box = document.getElementById('suggest-list');
+  const query = String(raw || '').trim().toLowerCase();
+  const words = query.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(w => w.length >= 2).map(searchStem);
+  if(!words.length){ hideSuggestions(); return; }
+  const found = [];
+  CATEGORIES.forEach(cat => cat.subcats.forEach(sub => {
+    const text = (sub.label + ' ' + cat.label).toLowerCase();
+    if(words.every(w => text.includes(w))) found.push({cat, sub});
+  }));
+  const items = found.slice(0, 5).map(({cat, sub}) => `
+    <div class="suggest-item" onmousedown="event.preventDefault()" onclick="pickSuggestion('${cat.id}','${sub.id}')">
+      <b>${escapeAttr(sub.label)}</b><span>${escapeAttr(cat.label)}</span>
+    </div>`);
+  items.push(`<div class="suggest-item" onmousedown="event.preventDefault()" onclick="submitHomeSearch()"><b>Искать «${escapeAttr(String(raw).trim())}»</b><span>по именам, услугам и описаниям</span></div>`);
+  box.innerHTML = items.join('');
+  box.classList.add('open');
+}
+function hideSuggestions(){
+  const box = document.getElementById('suggest-list');
+  if(box) box.classList.remove('open');
+}
+function pickSuggestion(catId, subId){
+  hideSuggestions();
+  document.getElementById('home-search-input').blur();
+  openSubcategory(catId, subId);
+}
+function emptyStateHtml(){
+  const text = 'Станьте первым, кто добавит здесь услугу.';
+  return `<div class="empty-state">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS.gift}</svg></div>
+    <div class="empty-title">Пока нет специалистов</div>
+    <div class="empty-text">${text}</div>
+    <button class="btn-full" style="margin-top:16px;" onclick="openAddForm()">Добавить специалиста</button>
+  </div>`;
+}
+// Значки контактов в карточке — рабочие: нажатие сразу открывает Telegram,
+// набор номера, Instagram или сайт, без захода в анкету
+function contactIconsHtml(spec){
+  return CONTACT_ORDER.filter(t => spec.contacts[t]).map(t => `
+    <button class="contact-icon-mini" aria-label="${CONTACT_LABELS[t]}" onclick="event.stopPropagation(); openContact(${spec.id}, '${t}', '${encodeURIComponent(spec.contacts[t])}', 'card')">
+      <svg viewBox="0 0 24 24" fill="${t === 'telegram' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[t]}</svg>
+    </button>`).join('');
+}
+function cityShort(spec){
+  const city = CITIES.find(c => c.id === spec.cityId);
+  if(spec.worksOnline) return 'Онлайн · ' + (city ? countryLabelRu(city.country) : 'по всей стране');
+  return city ? city.label : '';
+}
+function recommendText(n){
+  return n + ' ' + plural(n, 'рекомендует', 'рекомендуют', 'рекомендуют');
+}
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return one;
+  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function renderSpecialistCard(spec, returnTo){
+  const isFav = favorites.has(spec.id);
+  const servicesPreview = spec.services.slice(0,2).join(' · ');
+  const meta = [cityShort(spec), spec.recommendCount ? recommendText(spec.recommendCount) : ''].filter(Boolean).join(' · ');
+  return `
+  <div class="spec-card">
+    ${spec.boosted ? `<div class="top-ribbon">ТОП</div>` : ''}
+    <div class="spec-card-top" onclick="openProfileById(${spec.id}, '${returnTo}')">
+      <div class="avatar">${avatarHtml(spec)}</div>
+      <div class="spec-info">
+        <div class="spec-name-row">
+          <span class="spec-name">${escapeAttr(spec.name)}</span>
+          ${spec.verified ? `<svg class="verified-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${CHECK}</svg>` : ''}
+          ${spec.pro ? `<span class="pro-chip">PRO</span>` : ''}
+        </div>
+        <div class="spec-role">${escapeAttr(spec.role)}</div>
+        <div class="spec-services">${escapeAttr(servicesPreview)}</div>
+        ${meta ? `<div class="card-meta">${escapeAttr(meta)}</div>` : ''}
+        <div class="contact-icons-row">${contactIconsHtml(spec)}</div>
+      </div>
+      <button class="fav-btn ${isFav ? 'active' : ''}" aria-label="В избранное" onclick="event.stopPropagation(); toggleFavorite(${spec.id})">
+        <svg viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.heart}</svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+/* ---------- favorites ---------- */
+function openFavorites(){ renderFavoritesScreen(); showScreen('favorites'); closeMenu(); }
+function renderFavoritesScreen(){
+  const specs = Array.from(favorites).map(id => ALL_SPECIALISTS[id]).filter(Boolean);
+  document.getElementById('favorites-items').innerHTML = specs.length
+    ? specs.map(s => renderSpecialistCard(s, 'favorites')).join('')
+    : `<div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS.heart}</svg></div>
+        <div class="empty-title">Пока нет избранного</div>
+        <div class="empty-text">Нажимайте на сердечко у специалиста, чтобы сохранить его здесь.</div>
+      </div>`;
+}
+async function toggleFavorite(id){
+  const wasFavorite = favorites.has(id);
+  // Меняем вид сразу, не дожидаясь ответа сервера — приложение выглядит быстрым
+  if(wasFavorite) favorites.delete(id); else favorites.add(id);
+  if(document.getElementById('screen-list').classList.contains('active')) renderCurrentList();
+  if(document.getElementById('screen-favorites').classList.contains('active')) renderFavoritesScreen();
+  if(currentProfileId === id) setProfileFavButton(id);
+
+  if(!tgInitData){
+    showToast('Доступно только внутри Telegram');
+    return;
+  }
+  try {
+    if(wasFavorite){
+      await apiRequest(`/api/me/specialists/${id}/favorite`, {method: 'DELETE'});
+    } else {
+      await apiRequest(`/api/me/specialists/${id}/favorite`, {method: 'POST'});
+    }
+  } catch(e){
+    // Не получилось сохранить на сервере — откатываем обратно
+    if(wasFavorite) favorites.add(id); else favorites.delete(id);
+    if(document.getElementById('screen-list').classList.contains('active')) renderCurrentList();
+    if(document.getElementById('screen-favorites').classList.contains('active')) renderFavoritesScreen();
+    if(currentProfileId === id) setProfileFavButton(id);
+    showToast('Не удалось сохранить избранное');
+  }
+}
+
+// Подгружает список избранного с сервера (вызывается один раз при старте, если открыто в Telegram).
+// Сервер уже отдаёт полные данные анкет (не только id) — сохраняем их в ALL_SPECIALISTS,
+// иначе экран "Избранное" не смог бы их показать без полной предзагрузки каталога.
+async function loadFavoritesFromServer(){
+  if(!tgInitData) return;
+  try {
+    const serverFavorites = await apiRequest('/api/me/favorites');
+    const specs = serverFavorites.map(mapApiSpecialist);
+    specs.forEach(s => { ALL_SPECIALISTS[s.id] = s; });
+    favorites = new Set(specs.map(s => s.id));
+  } catch(e){
+    console.error('Не удалось загрузить избранное', e);
+  }
+}
+
+/* ---------- profile ---------- */
+async function openProfileById(id, returnTo, viewSource){
+  closeDupSheet();
+  let s = ALL_SPECIALISTS[id];
+  if(!s){
+    try {
+      const raw = await apiRequest(`/api/specialists/${id}`);
+      s = mapApiSpecialist(raw);
+      ALL_SPECIALISTS[id] = s;
+    } catch(e) {
+      showToast('Анкета не найдена или больше не опубликована');
+      return;
+    }
+  }
+  fillProfile(s);
+  showScreen('profile');
+  rememberRecent(s.id);
+  trackEvent(s.id, 'view', {source: viewSource || viewSourceFor(returnTo)});
+}
+function fillProfile(spec){
+  currentProfileId = spec.id;
+  document.getElementById('profile-avatar').innerHTML = avatarHtml(spec);
+  document.getElementById('p-name').textContent = spec.name;
+  document.getElementById('p-role').textContent = spec.role;
+  document.getElementById('p-verified').innerHTML = renderProfileBadges(spec) + recommendRowHtml(spec);
+  document.getElementById('p-about').textContent = spec.about;
+  document.getElementById('p-about-title').style.display = spec.about ? '' : 'none';
+  document.getElementById('tab-services').innerHTML = spec.services.map(item => `
+    <div class="service-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${CHECK}</svg>${escapeAttr(item)}</div>
+  `).join('');
+  document.getElementById('p-services-title').style.display = spec.services.length ? '' : 'none';
+  document.getElementById('p-contacts').innerHTML = renderContactsBlock(spec);
+  document.getElementById('p-location').innerHTML = locationBlockHtml(spec);
+  document.getElementById('p-claim').innerHTML = spec.verified ? '' : `
+    <div class="claim-block"><button class="claim-link" onclick="openClaimIntro(${spec.id})">Это ваша анкета? Подтвердить</button></div>
+  `;
+  document.getElementById('p-id').textContent = spec.publicId ? '№ ' + spec.publicId : '';
+  document.getElementById('p-member-since').textContent = memberSinceLabel(spec.createdAt);
+  setProfileFavButton(spec.id);
+}
+function renderProfileBadges(spec){
+  const chips = [];
+  if(spec.verified) chips.push(`<div class="verified-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${CHECK}</svg>Анкету ведёт специалист</div>`);
+  if(spec.worksOnline) chips.push(`<div class="verified-badge">${escapeAttr(cityShort(spec))}</div>`);
+  if(spec.pro) chips.push(`<div class="verified-badge chip-fill">PRO-специалист</div>`);
+  if(spec.boosted) chips.push(`<div class="verified-badge chip-fill">⚡ Продвигается сейчас</div>`);
+  return chips.length ? `<div class="badges-row">${chips.join('')}</div>` : '';
+}
+
+/* ---------- «Рекомендую» ---------- */
+// Один голос от одного аккаунта Telegram: без текста и оценок, только количество.
+let myRecommendations = new Set();
+async function loadMyRecommendations(){
+  if(!tgInitData) return;
+  try {
+    myRecommendations = new Set(await apiRequest('/api/me/recommendations'));
+  } catch(e){ /* не страшно: просто не подсветим кнопку */ }
+}
+function isMyOwnListing(spec){
+  return spec.verified && MY_LISTING_IDS.has(spec.id);
+}
+function recommendRowHtml(spec){
+  const n = spec.recommendCount || 0;
+  const countText = n ? `Рекомендуют: ${n}` : 'Пока никто не рекомендовал';
+  if(isMyOwnListing(spec)) return n ? `<div class="rec-row"><span class="rec-count">${countText}</span></div>` : '';
+  const active = myRecommendations.has(spec.id);
+  return `<div class="rec-row">
+    <button class="rec-btn ${active ? 'active' : ''}" onclick="toggleRecommend(${spec.id})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.thumb}</svg>${active ? 'Вы рекомендуете' : 'Рекомендую'}
+    </button>
+    <span class="rec-count">${countText}</span>
+  </div>`;
+}
+let recommendBusy = false;
+async function toggleRecommend(id){
+  const spec = ALL_SPECIALISTS[id];
+  if(!spec || recommendBusy) return;
+  if(!tgInitData){ showToast('Доступно только внутри Telegram'); return; }
+  recommendBusy = true;
+  const was = myRecommendations.has(id);
+  try {
+    const res = await apiRequest(`/api/me/specialists/${id}/recommend`, {method: was ? 'DELETE' : 'POST'});
+    if(was) myRecommendations.delete(id); else myRecommendations.add(id);
+    spec.recommendCount = res.count;
+    haptic('light');
+    if(currentProfileId === id) document.getElementById('p-verified').innerHTML = renderProfileBadges(spec) + recommendRowHtml(spec);
+    if(!was) showToast('Спасибо! Это поможет другим выбрать');
+  } catch(e){
+    showToast(e.message || 'Не удалось сохранить');
+  } finally {
+    recommendBusy = false;
+  }
+}
+
+// Открывает внешнюю ссылку. Внутри Telegram (мини-приложение) пользуемся его же
+// методами — так ссылка открывается в системном браузере/приложении, а не
+// теряется внутри WebView. Вне Telegram (например, при тестировании в обычном
+// браузере) tg будет null — тогда просто открываем новую вкладку.
+function openExternalLink(url){
+  if(tg && tg.openLink){ tg.openLink(url); }
+  else { window.open(url, '_blank'); }
+}
+// Замени на свои значения, если юзернейм бота или короткое имя мини-приложения
+// когда-нибудь изменятся (сейчас: бот @krugspace_bot, ссылка t.me/krugspace_bot/app).
+const SHARE_BOT_USERNAME = 'krugspace_bot';
+const SHARE_APP_NAME = 'app';
+// Красивая отправка: карточка-картинка + кнопка "Открыть анкету" (как чек в @send).
+// Работает в Telegram 8.0 и новее. Сервер рисует картинку и готовит сообщение,
+// Telegram открывает выбор чата. Если что-то не так (старый Telegram, ошибка
+// сервера) — делимся по-старому, обычной ссылкой, чтобы кнопка работала всегда.
+let shareInProgress = false;
+let lastSharedSpec = null;
+function canShareCard(){
+  return !!(tg && tgInitData && typeof tg.shareMessage === 'function'
+    && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0'));
+}
+// Почему карточка не отправилась — пишем в журнал сервера (видно в логах Railway),
+// чтобы такие случаи можно было разобрать
+function reportShareProblem(specId, reason){
+  if(!tgInitData || !specId) return;
+  apiRequest(`/api/specialists/${specId}/share-failed`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({reason: String(reason || 'unknown').slice(0, 200), platform: tg && tg.platform, version: tg && tg.version})
+  }).catch(() => {});
+}
+if(tg && typeof tg.onEvent === 'function'){
+  // Telegram не смог отправить карточку. Если человек сам закрыл выбор чата —
+  // ничего не делаем; если это ошибка — предлагаем поделиться обычной ссылкой.
+  tg.onEvent('shareMessageFailed', (event) => {
+    const error = event && event.error;
+    if(error === 'USER_DECLINED' || !lastSharedSpec) return;
+    reportShareProblem(lastSharedSpec.id, 'telegram:' + error);
+    shareSpecialistAsLink(lastSharedSpec);
+  });
+}
+async function shareSpecialist(){
+  const spec = ALL_SPECIALISTS[currentProfileId];
+  if(!spec || shareInProgress) return;
+  trackEvent(spec.id, 'share');
+  if(canShareCard()){
+    shareInProgress = true;
+    showSpinnerToast();
+    let prepared = null;
+    try {
+      prepared = await apiRequest(`/api/specialists/${spec.id}/share-prepare`, {method: 'POST'});
+    } catch(e){
+      reportShareProblem(spec.id, 'prepare:' + (e && e.message));
+    }
+    shareInProgress = false;
+    if(prepared && prepared.id){
+      try {
+        lastSharedSpec = spec;
+        hideToast();
+        tg.shareMessage(prepared.id, (sent) => { if(sent) showToast('Анкета отправлена'); });
+        return;
+      } catch(e){
+        reportShareProblem(spec.id, 'open:' + (e && e.message));
+      }
+    }
+    hideToast();
+  }
+  shareSpecialistAsLink(spec);
+}
+function shareSpecialistAsLink(spec){
+  const city = CITIES.find(c => c.id === spec.cityId);
+  const cityText = city ? city.label + (city.country ? ', ' + countryLabelRu(city.country) : '') : '';
+  const deepLink = `https://t.me/${SHARE_BOT_USERNAME}/${SHARE_APP_NAME}?startapp=spec_${spec.id}`;
+  const lines = [
+    `${spec.name} — ${spec.role}`,
+    cityText,
+    spec.about ? spec.about.slice(0, 150) : '',
+    '',
+    'Смотреть анкету в КРУГ 👇'
+  ].filter(Boolean);
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(deepLink) + '&text=' + encodeURIComponent(lines.join('\n'));
+  if(tg && tg.openTelegramLink){ tg.openTelegramLink(shareUrl); }
+  else { window.open(shareUrl, '_blank'); }
+}
+function openTelegramProfile(username){
+  const clean = String(username || '').replace(/^@/, '').trim();
+  if(!clean) return;
+  const url = 'https://t.me/' + clean;
+  if(tg && tg.openTelegramLink){ tg.openTelegramLink(url); }
+  else { window.open(url, '_blank'); }
+}
+// Значение приходит через encodeURIComponent, чтобы кавычки/спецсимволы в номере
+// телефона, ссылке или имени пользователя не ломали атрибут onclick.
+function openContact(specId, type, encodedValue){
+  const value = decodeURIComponent(encodedValue);
+  trackEvent(specId, 'contact', {detail: type});
+  if(type === 'telegram'){
+    openTelegramProfile(value);
+  } else if(type === 'phone'){
+    openPhoneDialer(value);
+  } else if(type === 'instagram'){
+    const clean = value.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/\/$/, '');
+    openExternalLink(value.startsWith('http') ? value : `https://instagram.com/${clean}`);
+  } else if(type === 'website'){
+    openExternalLink(value.startsWith('http') ? value : `https://${value}`);
+  }
+}
+function openMap(encodedAddress){
+  const address = decodeURIComponent(encodedAddress);
+  trackEvent(currentProfileId, 'contact', {detail: 'map'});
+  openExternalLink('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address));
+}
+// На iOS (WebKit/Telegram WebView) программное присваивание window.location.href = 'tel:...'
+// часто просто ничего не делает — WebKit блокирует смену схемы адреса, если она не
+// исходит от настоящего клика по <a href="tel:...">. На Android так тоже работает,
+// поэтому раньше баг был незаметен. Создаём временную ссылку и кликаем по ней —
+// это уже настоящая навигация по ссылке, а не скрипт, и iOS её не блокирует.
+function openPhoneDialer(rawValue){
+  const a = document.createElement('a');
+  a.href = 'tel:' + rawValue.replace(/[^\d+]/g, '');
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+function renderContactsBlock(spec){
+  return CONTACT_ORDER.filter(t => spec.contacts[t]).map(t => {
+    const isTg = t === 'telegram';
+    const isPhone = t === 'phone';
+    const encodedValue = encodeURIComponent(spec.contacts[t]);
+    return `
+    <div class="contact-row tappable" onclick="openContact(${spec.id}, '${t}','${encodedValue}')">
+      <div class="contact-icon"><svg viewBox="0 0 24 24" fill="${isTg ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[t]}</svg></div>
+      <div class="contact-text-wrap"><div class="contact-label">${CONTACT_LABELS[t]}</div><div class="contact-value">${escapeAttr(spec.contacts[t])}</div></div>
+      ${isPhone ? `<button class="copy-btn" onclick="event.stopPropagation(); copyContactValue('${encodedValue}')" aria-label="Скопировать номер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>` : ''}
+    </div>`;
+  }).join('');
+}
+// Копирует значение в буфер обмена (сейчас используется для телефона в анкете).
+// navigator.clipboard работает не везде внутри WebView Telegram, поэтому есть
+// запасной способ через скрытое поле ввода и document.execCommand.
+function copyContactValue(encodedValue){
+  const value = decodeURIComponent(encodedValue);
+  trackEvent(currentProfileId, 'contact', {detail: 'phone'});
+  const done = () => showToast('Скопировано');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(value).then(done).catch(() => fallbackCopyToClipboard(value, done));
+  } else {
+    fallbackCopyToClipboard(value, done);
+  }
+}
+function fallbackCopyToClipboard(value, done){
+  const ta = document.createElement('textarea');
+  ta.value = value;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch(e) { /* тихо игнорируем — просто не покажется тост */ }
+  document.body.removeChild(ta);
+}
+function locationBlockHtml(spec){
+  if(!spec.location) return '';
+  const encodedAddress = encodeURIComponent(spec.location.address);
+  return `
+    <div class="block-title">МЕСТОПОЛОЖЕНИЕ</div>
+    <div class="map-preview" onclick="openMap('${encodedAddress}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS.pin}</svg>
+      <span style="margin-left:8px; font-size:13px; font-weight:600;">Открыть на карте</span>
+    </div>
+    <div class="location-address">${escapeAttr(spec.location.address)}</div>`;
+}
+/* ---------- вы недавно смотрели ---------- */
+// Номера последних открытых анкет хранятся только на этом телефоне
+const RECENT_KEY = 'krug_recent';
+const RECENT_MAX = 12;
+function readRecent(){
+  try { const v = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(v) ? v.filter(Number.isInteger) : []; }
+  catch(e){ return []; }
+}
+function rememberRecent(id){
+  const list = [id, ...readRecent().filter(x => x !== id)].slice(0, RECENT_MAX);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch(e){}
+}
+
+function setProfileFavButton(id){
+  const btn = document.getElementById('profile-fav-btn');
+  const isFav = favorites.has(id);
+  btn.classList.toggle('active', isFav);
+  btn.querySelector('svg').setAttribute('fill', isFav ? 'currentColor' : 'none');
+  btn.onclick = () => toggleFavorite(id);
+}
+// Форматирует дату регистрации анкеты как "в КРУГ с сентября 2026".
+const MONTHS_RU_GENITIVE = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function memberSinceLabel(createdAt){
+  if(!createdAt) return '';
+  const d = new Date(createdAt);
+  if(isNaN(d.getTime())) return '';
+  return 'в КРУГ с ' + MONTHS_RU_GENITIVE[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+/* ---------- навигация ---------- */
+// История экранов: кнопка «Назад» (в приложении, кнопка Telegram и системная
+// кнопка на Android) возвращает на предыдущий экран, а не закрывает приложение.
+// Сначала «Назад» закрывает открытую шторку или меню.
+let navStack = [];
+let currentScreen = 'home';
+function showScreen(name, opts){
+  const back = opts && opts.back;
+  if(name === 'home'){
+    navStack = [];
+  } else if(!back && name !== currentScreen){
+    const i = navStack.indexOf(name);
+    if(i >= 0) navStack = navStack.slice(0, i);
+    else navStack.push(currentScreen);
+  }
+  currentScreen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('add-cta').style.display = (name === 'add') ? 'block' : 'none';
+  if(name === 'home') renderHomeSections();
+  updateBackButton();
+}
+function goHome(){ showScreen('home'); }
+// Открытые шторки: [шторка, функция закрытия] — сверху вниз
+const LAYERS = [
+  ['pickerSheet', () => closePicker()],
+  ['dupSheet', () => closeDupSheet()],
+  ['claimSheet', () => closeClaimSheet()],
+  ['moneySheet', () => closeMoneySheet()],
+  ['ownStatsSheet', () => closeOwnStatsSheet()],
+  ['editOwnSheet', () => closeEditOwnSheet()],
+  ['sideMenu', () => closeMenu()]
+];
+function topLayer(){
+  return LAYERS.find(([id]) => { const el = document.getElementById(id); return el && el.classList.contains('open'); });
+}
+function goBack(){
+  const layer = topLayer();
+  if(layer){ layer[1](); return; }
+  if(currentScreen === 'add' && addForm && addForm.step !== 'success' && addForm.step > 1){
+    addForm.step--; renderAddStep(); return;
+  }
+  showScreen(navStack.pop() || 'home', {back: true});
+}
+function updateBackButton(){
+  if(!tg || !tg.BackButton) return;
+  if(currentScreen !== 'home' || topLayer()) tg.BackButton.show(); else tg.BackButton.hide();
+}
+function haptic(style){
+  try { if(tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style || 'light'); } catch(e){}
+}
+
+/* ---------- поддержка ---------- */
+const SUPPORT_TOPICS = [
+  {id:'listing', label:'Не отображается анкета'},
+  {id:'payment', label:'Проблема с оплатой (PRO/Буст)'},
+  {id:'bug', label:'Ошибка в приложении'},
+  {id:'complaint', label:'Жалоба на специалиста'},
+  {id:'idea', label:'Предложение по улучшению'},
+  {id:'other', label:'Другое'}
+];
+const FAQ_ITEMS = [
+  {q:'Как добавить свою анкету в каталог?', a:'В меню выберите «Добавить специалиста», отметьте «Себя» и заполните короткую анкету — категория, город, контакты, услуги, по желанию фото. После отправки анкета уходит на проверку модератору и появляется в каталоге после одобрения.'},
+  {q:'Сколько занимает проверка анкеты?', a:'Обычно от нескольких часов до суток. Бот сообщит о результате. Если анкета отклонена, в разделе «Мои услуги» будет указана причина.'},
+  {q:'Как подтвердить, что анкета моя?', a:'Откройте анкету и нажмите «Это ваша анкета? Подтвердить». Если Telegram в анкете совпадает с вашим аккаунтом, подтверждение произойдёт сразу. Если нет — разместите код подтверждения в описании Instagram или на сайте, и модератор проверит вручную.'},
+  {q:'Что даёт PRO?', a:'PRO — подписка для владельцев подтверждённых анкет: анкета выше обычных в списках и в поиске через бота, бейдж PRO, показ в дополнительных подкатегориях, приоритетная проверка правок и полная статистика. Продлевается каждый месяц автоматически, отменить можно в любой момент в Telegram (Настройки → Мои звёзды).'},
+  {q:'Чем буст отличается от PRO?', a:'Буст поднимает анкету в самое начало списка её подкатегории на 7 или 30 дней. Повторная покупка продлевает срок, дни не сгорают. Первый буст на 3 дня — бесплатно. Оформить можно в «Мои услуги».'},
+  {q:'Что значит «Рекомендую»?', a:'Если вы пользовались услугами специалиста и довольны, нажмите «Рекомендую» в его анкете. Один человек — один голос, без отзывов и оценок. Это помогает другим выбрать.'},
+  {q:'Можно ли самому сменить категорию или город анкеты?', a:'Название, описание, услуги, контакты, фото и город можно менять самостоятельно — правки уйдут на проверку, а анкета до проверки останется в каталоге в прежнем виде. Основную категорию может изменить только администратор — напишите в поддержку. С PRO можно добавить анкету в дополнительные подкатегории.'},
+  {q:'Я работаю онлайн — как меня найдут в других городах?', a:'Включите в анкете «Онлайн или по всей стране» — анкету увидят во всех городах этой страны.'},
+  {q:'Нужного города нет в списке — что делать?', a:'Мы постепенно добавляем новые города и страны. Напишите в поддержку, в каком городе вам нужен каталог, — учтём при расширении.'},
+  {q:'Как удалить свою анкету?', a:'В разделе «Мои услуги» нажмите «Удалить» у анкеты — она удаляется сразу. Если подключена подписка PRO, она отменится автоматически.'}
+];
+function openSupportScreen(){
+  document.getElementById('support-topic-value').textContent = 'Выбрать';
+  document.getElementById('support-message').value = '';
+  supportTopicId = null;
+  renderFaq();
+  showScreen('support'); closeMenu();
+}
+// Жалоба на анкету — со страницы специалиста, с подтверждением через нативный
+// диалог Telegram (если приложение открыто не в Telegram — обычный confirm браузера).
+// После согласия переносим человека в поддержку с уже выбранной темой и
+// подставленным текстом, ссылающимся на номер анкеты — не нужно ничего искать самому.
+function reportSpecialist(){
+  const spec = ALL_SPECIALISTS[currentProfileId];
+  if(!spec) return;
+  const proceed = () => {
+    openSupportScreen();
+    supportTopicId = 'complaint';
+    document.getElementById('support-topic-value').textContent = SUPPORT_TOPICS.find(t => t.id === 'complaint').label;
+    document.getElementById('support-message').value = `Жалоба на анкету №${spec.publicId}. Жалоба заключается в том, что `;
+    document.getElementById('support-message').focus();
+  };
+  if(tg && tg.showConfirm){
+    tg.showConfirm('Подать жалобу на анкету?', (ok) => { if(ok) proceed(); });
+  } else if(window.confirm('Подать жалобу на анкету?')){
+    proceed();
+  }
+}
+function openSupportTopicPicker(){
+  openPicker('Тема обращения', SUPPORT_TOPICS, supportTopicId, (id) => {
+    supportTopicId = id;
+    document.getElementById('support-topic-value').textContent = SUPPORT_TOPICS.find(t => t.id === id).label;
+  });
+}
+async function submitSupportMessage(){
+  const message = document.getElementById('support-message').value.trim();
+  if(!supportTopicId){ showToast('Выберите тему обращения'); return; }
+  if(!message){ showToast('Опишите, что случилось'); return; }
+  ensureBotWriteAccess();
+  try {
+    await apiRequest('/api/me/support', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({topic: SUPPORT_TOPICS.find(t => t.id === supportTopicId).label, message})
+    });
+    document.getElementById('support-message').value = '';
+    supportTopicId = null;
+    document.getElementById('support-topic-value').textContent = 'Выбрать';
+    showToast('Обращение отправлено');
+  } catch(e) {
+    showToast('Не удалось отправить: ' + e.message);
+  }
+}
+function renderFaq(){
+  document.getElementById('faq-list').innerHTML = FAQ_ITEMS.map((item, i) => `
+    <div class="faq-item" id="faq-item-${i}">
+      <div class="faq-question" onclick="toggleFaq(${i})">
+        <span>${item.q}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="faq-answer"><div class="faq-answer-inner">${item.a}</div></div>
+    </div>
+  `).join('');
+}
+function toggleFaq(i){
+  document.getElementById('faq-item-' + i).classList.toggle('open');
+}
+
+/* ---------- настройки ---------- */
+// Полноценного перевода интерфейса пока нет (приложение ещё не раз перепишется) —
+// выбор языка сохраняется, но реально переключает только это сообщение-заглушку.
+const APP_LANGUAGES = [
+  {id:'ru', label:'Русский'},
+  {id:'ua', label:'Українська'}
+];
+let appLanguage = localStorage.getItem('krug_lang') || 'ru';
+function openSettingsScreen(){
+  document.getElementById('settings-lang-value').textContent = APP_LANGUAGES.find(l => l.id === appLanguage).label;
+  showScreen('settings'); closeMenu();
+}
+function openLanguagePicker(){
+  openPicker('Язык приложения', APP_LANGUAGES, appLanguage, (id) => {
+    appLanguage = id;
+    localStorage.setItem('krug_lang', id);
+    document.getElementById('settings-lang-value').textContent = APP_LANGUAGES.find(l => l.id === id).label;
+    showToast(id === 'ru' ? 'Язык интерфейса: русский' : 'Мову інтерфейсу обрано: українська (переклад з’явиться пізніше)');
+  });
+}
+// privacy.html лежит рядом с index.html в том же репозитории на GitHub Pages —
+// вычисляем адрес относительно текущей страницы, чтобы не зависеть от логина/домена.
+function openPrivacyPolicy(){
+  const url = location.href.replace(/[^/]*$/, 'privacy.html');
+  openExternalLink(url);
+}
+
+/* ---------- side menu ---------- */
+function openMenu(){ document.getElementById('sideMenu').classList.add('open'); document.getElementById('overlay').classList.add('open'); }
+function closeMenu(){ document.getElementById('sideMenu').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+
+/* ---------- reusable picker sheet ---------- */
+function openPicker(title, options, activeId, onSelect){
+  document.getElementById('picker-title').textContent = title;
+  pickerOnSelect = onSelect;
+  document.getElementById('picker-list').innerHTML = options.map(o => `
+    <div class="sheet-option ${o.id === activeId ? 'active' : ''}" onclick="selectPickerOption('${o.id}')">
+      ${escapeAttr(o.label)}
+      <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  `).join('');
+  document.getElementById('pickerSheet').classList.add('open');
+  document.getElementById('pickerOverlay').classList.add('open');
+}
+function closePicker(){
+  document.getElementById('pickerSheet').classList.remove('open');
+  document.getElementById('pickerOverlay').classList.remove('open');
+  document.getElementById('city-pill').classList.remove('expanded');
+}
+function selectPickerOption(id){ closePicker(); if(pickerOnSelect) pickerOnSelect(id); }
+
+/* ---------- выбор страны → города (двухшаговый, использует ту же шторку) ---------- */
+let locationPickerOnSelect = null;
+function openLocationPicker(activeCityId, onSelect){
+  locationPickerOnSelect = onSelect;
+  renderCountryStep(activeCityId);
+  document.getElementById('pickerSheet').classList.add('open');
+  document.getElementById('pickerOverlay').classList.add('open');
+}
+function renderCountryStep(activeCityId){
+  const countries = [...new Set(CITIES.map(c => c.country))];
+  const activeCountry = (CITIES.find(c => c.id === activeCityId) || {}).country;
+  document.getElementById('picker-title').textContent = 'Страна';
+  document.getElementById('picker-list').innerHTML = countries.map(country => `
+    <div class="sheet-option ${country === activeCountry ? 'active' : ''}" onclick="renderCityStep('${country}', '${activeCityId || ''}')">
+      ${escapeAttr(countryLabelRu(country))}
+      <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  `).join('');
+}
+function renderCityStep(country, activeCityId){
+  document.getElementById('picker-title').textContent = countryLabelRu(country);
+  const cities = CITIES.filter(c => c.country === country);
+  document.getElementById('picker-list').innerHTML = `
+    <div class="sheet-option" onclick="renderCountryStep('${activeCityId || ''}')" style="color:var(--muted);">
+      ← Другая страна
+    </div>
+  ` + cities.map(c => `
+    <div class="sheet-option ${c.id === activeCityId ? 'active' : ''}" onclick="selectLocationCity('${c.id}')">
+      ${escapeAttr(c.label)}
+      <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  `).join('');
+}
+function selectLocationCity(id){
+  closePicker();
+  if(locationPickerOnSelect) locationPickerOnSelect(id);
+}
+
+function updateCityLabels(){
+  const city = CITIES.find(c => c.id === currentCity);
+  document.getElementById('city-label').textContent = cityLabel().toUpperCase();
+  document.getElementById('city-line-label').textContent = city
+    ? city.label + (city.country ? ', ' + countryLabelRu(city.country) : '')
+    : 'Выбрать город';
+}
+function openCityModal(){
+  document.getElementById('city-pill').classList.add('expanded');
+  openLocationPicker(currentCity, (id) => {
+    currentCity = id;
+    try { localStorage.setItem('krug_city', id); } catch(e){}
+    updateCityLabels();
+    showToast('Показаны специалисты: ' + cityLabel());
+    renderHomeSections();
+    loadHomeSections();
+    // Если сейчас открыт список — показываем его уже для нового города
+    if(currentScreen === 'list'){
+      if(currentListSource === 'search' && lastSearchQuery) performSearch(lastSearchQuery);
+      else if(currentListSubId) openSubcategory(currentListCatId, currentListSubId);
+    }
+  });
+}
+
+/* ---------- claim ownership ---------- */
+let claimSpecId = null;
+let claimCode = null;
+// Первый шаг: объясняем, что откроется после подтверждения, и только потом — сама проверка
+function openClaimIntro(id){
+  claimSpecId = id;
+  const row = (title, text) => `
+    <div class="benefit-row" style="align-items:flex-start;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:2px;">${CHECK}</svg>
+      <div><b>${title}</b><div class="note-text">${text}</div></div>
+    </div>`;
+  document.getElementById('claim-content').innerHTML = `
+    <div class="note-text" style="margin-bottom:8px;">Если это ваша анкета, подтвердите это — и вам откроется:</div>
+    ${row('Продвижение', 'PRO-статус и буст, чтобы анкету видели чаще и выше в списке')}
+    ${row('Статистика', 'Сколько людей смотрят анкету и как с вами связываются')}
+    ${row('Редактирование', 'Меняйте описание, услуги, контакты и фото')}
+    ${row('Удаление', 'Уберите анкету из каталога, когда захотите')}
+    <button class="btn-full" style="margin-top:18px;" onclick="openClaimSheet(${id})">Подтвердить владение</button>
+  `;
+  document.getElementById('claimSheet').classList.add('open');
+  document.getElementById('claimOverlay').classList.add('open');
+}
+// Проверка по коду: человек размещает код в Instagram или на сайте, заявка уходит
+// владельцу приложения, он сверяет код и назначает владельца анкеты в админке.
+function renderClaimCode(introText){
+  claimCode = 'KRUG-' + Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('claim-content').innerHTML = `
+    <div class="note-text">${introText} Добавьте код ниже в описание вашего Instagram или на сайт на несколько дней — мы проверим вручную и напишем вам в бота.</div>
+    <div class="code-chip">${claimCode}</div>
+    <button class="btn-full" onclick="confirmClaimCode()">Код добавлен — отправить на проверку</button>
+  `;
+}
+function openClaimSheet(id){
+  claimSpecId = id;
+  const spec = ALL_SPECIALISTS[id];
+  const content = document.getElementById('claim-content');
+  if(!tgInitData){
+    content.innerHTML = `<div class="note-text">Подтверждение анкеты работает только при открытии приложения через Telegram.</div>`;
+    document.getElementById('claimSheet').classList.add('open');
+    document.getElementById('claimOverlay').classList.add('open');
+    return;
+  }
+  if(spec.contacts.telegram){
+    content.innerHTML = `
+      <div class="note-text">Мы сверяем это автоматически по вашему Telegram-аккаунту в этом чате — если анкета действительно ваша, подтверждение произойдёт мгновенно, без лишних шагов.</div>
+      <div class="field-label">TELEGRAM В АНКЕТЕ</div>
+      <div class="form-row" style="cursor:default;"><div class="form-row-label">${escapeAttr(spec.contacts.telegram)}</div></div>
+      <button class="btn-full" style="margin-top:20px;" onclick="confirmClaimTelegram()">Подтвердить, что это я</button>
+    `;
+  } else {
+    renderClaimCode('У этой анкеты нет Telegram, поэтому мгновенная проверка недоступна.');
+  }
+  document.getElementById('claimSheet').classList.add('open');
+  document.getElementById('claimOverlay').classList.add('open');
+}
+function closeClaimSheet(){
+  document.getElementById('claimSheet').classList.remove('open');
+  document.getElementById('claimOverlay').classList.remove('open');
+}
+async function confirmClaimTelegram(){
+  const spec = ALL_SPECIALISTS[claimSpecId];
+  ensureBotWriteAccess();
+  document.getElementById('claim-content').innerHTML = LOADER_HTML;
+  try {
+    const result = await apiRequest(`/api/me/specialists/${spec.id}/claim`, {method: 'POST'});
+    if(result.verified){
+      closeClaimSheet();
+      spec.verified = true;
+      MY_LISTING_IDS.add(spec.id);
+      fillProfile(spec);
+      renderCurrentList();
+      if(document.getElementById('screen-favorites').classList.contains('active')) renderFavoritesScreen();
+      if(document.getElementById('screen-cabinet').classList.contains('active')) renderCabinetScreen();
+      showToast('Анкета подтверждена ✓');
+    } else {
+      // Telegram в анкете не совпал с аккаунтом — предлагаем проверку по коду
+      renderClaimCode('Telegram в анкете не совпадает с вашим аккаунтом.');
+    }
+  } catch(e){
+    closeClaimSheet();
+    showToast('Не удалось проверить анкету, попробуйте позже');
+  }
+}
+async function confirmClaimCode(){
+  const id = claimSpecId;
+  const code = claimCode;
+  ensureBotWriteAccess();
+  document.getElementById('claim-content').innerHTML = LOADER_HTML;
+  try {
+    await apiRequest(`/api/me/specialists/${id}/claim-request`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code})
+    });
+    closeClaimSheet();
+    showToast('Заявка отправлена. Обычно проверка занимает меньше суток.');
+  } catch(e){
+    closeClaimSheet();
+    showToast(e.message || 'Не удалось отправить заявку, попробуйте позже');
+  }
+}
+
+/* ---------- поля анкеты (общие для добавления и правки) ---------- */
+// Форма добавления (addForm) и форма правки своей анкеты (editForm) собираются из
+// одних и тех же блоков. f — имя объекта формы ('addForm' или 'editForm'):
+// по нему поля сохраняют введённое и перерисовывают нужную форму.
+function formObj(f){ return f === 'addForm' ? addForm : editForm; }
+function rerenderForm(f){
+  if(f === 'addForm') renderAddStep(); else renderEditOwnSheet();
+}
+function formChanged(f){
+  if(f === 'addForm') saveAddDraft();
+}
+function setFormField(f, key, value){ formObj(f)[key] = value; formChanged(f); }
+function setFormContact(f, key, value){ formObj(f).contacts[key] = value; formChanged(f); }
+function updateServiceIn(f, i, val){ formObj(f).services[i] = val; formChanged(f); }
+function addServiceTo(f){ formObj(f).services.push(''); formChanged(f); rerenderForm(f); }
+function removeServiceFrom(f, i){ formObj(f).services.splice(i, 1); formChanged(f); rerenderForm(f); }
+function toggleFormFlag(f, key){ formObj(f)[key] = !formObj(f)[key]; formChanged(f); rerenderForm(f); }
+function pickCityForForm(f){
+  openLocationPicker(formObj(f).city, (id) => { formObj(f).city = id; formChanged(f); rerenderForm(f); });
+}
+function pickPhotoForForm(f, input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ showToast('Выберите фотографию'); return; }
+  if(file.size > 8 * 1024 * 1024){ showToast('Фото слишком большое — до 8 МБ'); return; }
+  const form = formObj(f);
+  if(form.photoPreview) URL.revokeObjectURL(form.photoPreview);
+  form.photoFile = file;
+  form.photoPreview = URL.createObjectURL(file);
+  rerenderForm(f);
+}
+function toggleHtml(on, onclick){
+  return `<div class="toggle-switch ${on ? 'on' : ''}" onclick="${onclick}"><div class="toggle-knob"></div></div>`;
+}
+function fieldPhotoHtml(f, currentAvatar){
+  const form = formObj(f);
+  const preview = form.photoPreview
+    ? `<img src="${form.photoPreview}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+    : currentAvatar || initialsHtml(form.name);
+  return `
+    <div class="field-label">ФОТО${f === 'addForm' ? ' (НЕОБЯЗАТЕЛЬНО)' : ''}</div>
+    <div class="photo-pick">
+      <div class="avatar">${preview}</div>
+      <label>${form.photoFile ? 'Выбрать другое' : 'Выбрать фото'}<input type="file" accept="image/*" onchange="pickPhotoForForm('${f}', this)"></label>
+    </div>`;
+}
+function fieldsInfoHtml(f){
+  const form = formObj(f);
+  const self = f === 'editForm' || form.claimSelf;
+  const city = CITIES.find(c => c.id === form.city);
+  return `
+    <div class="field-label">${self ? 'ИМЯ ИЛИ НАЗВАНИЕ' : 'ИМЯ СПЕЦИАЛИСТА ИЛИ НАЗВАНИЕ'}</div>
+    <input class="field-input" type="text" maxlength="100" value="${escapeAttr(form.name)}" placeholder="Например, Марта Й. или «Диалог»" oninput="setFormField('${f}', 'name', this.value)">
+
+    <div class="field-label">ГОРОД</div>
+    <div class="form-row" onclick="pickCityForForm('${f}')">
+      <div class="form-row-label">${city ? escapeAttr(city.label) + (city.country ? ' · ' + countryLabelRu(city.country) : '') : 'Выбрать'}</div>
+      <div class="form-row-value">Изменить ${chevronRight()}</div>
+    </div>
+    <div class="toggle-row" style="padding-top:14px;">
+      <div>
+        <div class="form-row-label">Онлайн или по всей стране</div>
+        <div class="note-text">Анкету увидят во всех городах страны, а не только в выбранном</div>
+      </div>
+      ${toggleHtml(form.worksOnline, `toggleFormFlag('${f}', 'worksOnline')`)}
+    </div>
+
+    <div class="field-label" style="margin-top:6px;">${self ? 'О СЕБЕ' : 'О СПЕЦИАЛИСТЕ'}</div>
+    <textarea class="field-input" maxlength="1500" placeholder="Коротко об опыте и подходе к работе" oninput="setFormField('${f}', 'about', this.value)">${escapeAttr(form.about)}</textarea>
+
+    <div class="field-label">УСЛУГИ</div>
+    ${form.services.map((val, i) => `
+      <div class="service-input-row">
+        <input class="field-input" type="text" maxlength="100" value="${escapeAttr(val)}" placeholder="Например, «Маникюр»" oninput="updateServiceIn('${f}', ${i}, this.value)">
+        ${form.services.length > 1 ? `<button class="remove-btn" aria-label="Убрать" onclick="removeServiceFrom('${f}', ${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ICONS.xmark}</svg></button>` : ''}
+      </div>
+    `).join('')}
+    ${form.services.length < 20 ? `<button class="add-link-btn" onclick="addServiceTo('${f}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${ICONS.plus}</svg>Добавить услугу</button>` : ''}
+  `;
+}
+function fieldsContactsHtml(f){
+  const c = formObj(f).contacts;
+  const input = (key, label, placeholder, type) => `
+    <div class="field-label">${label}</div>
+    <input class="field-input" type="${type || 'text'}" value="${escapeAttr(c[key])}" placeholder="${placeholder}" oninput="setFormContact('${f}', '${key}', this.value)">`;
+  return input('telegram', 'TELEGRAM', '@username')
+    + input('instagram', 'INSTAGRAM', '@username')
+    + input('phone', 'ТЕЛЕФОН', '+359 88 123 4567', 'tel')
+    + input('website', 'САЙТ', 'example.bg')
+    + `<div class="note-text" style="margin-top:16px;">Укажите хотя бы один способ связи — остальные можно оставить пустыми.</div>`;
+}
+function fieldsLocationHtml(f){
+  const form = formObj(f);
+  return `
+    <div class="toggle-row">
+      <div class="form-row-label">Есть адрес / место приёма</div>
+      ${toggleHtml(form.hasLocation, `toggleFormFlag('${f}', 'hasLocation')`)}
+    </div>
+    ${form.hasLocation ? `
+      <div class="field-label" style="margin-top:0;">АДРЕС</div>
+      <input class="field-input" type="text" maxlength="200" value="${escapeAttr(form.address)}" placeholder="Например, ул. Витоша 25, София" oninput="setFormField('${f}', 'address', this.value)">
+    ` : `<div class="note-text">Если специалист работает онлайн или выезжает к клиенту, адрес не нужен — блок «Местоположение» в анкете не появится.</div>`}
+  `;
+}
+// Данные формы → поля анкеты для сервера
+function formPayload(form){
+  const contact = (k) => form.contacts[k].trim() || null;
+  return {
+    name: form.name.trim(),
+    about: form.about.trim(),
+    services: form.services.map(s => s.trim()).filter(Boolean),
+    contactsTelegram: contact('telegram'),
+    contactsInstagram: contact('instagram'),
+    contactsPhone: contact('phone'),
+    contactsWebsite: contact('website'),
+    locationAddress: form.hasLocation ? (form.address.trim() || null) : null,
+    cityId: form.city,
+    worksOnline: !!form.worksOnline
+  };
+}
+// Проверка заполнения — одинаковая для добавления и правки
+function formProblem(form, part){
+  if(part === 'info' && !form.name.trim()) return 'Укажите имя или название';
+  if(part === 'info' && !form.city) return 'Выберите город';
+  if(part === 'contacts' && !Object.values(form.contacts).some(v => v.trim())) return 'Укажите хотя бы один способ связи';
+  if(part === 'location' && form.hasLocation && !form.address.trim()) return 'Укажите адрес или отключите переключатель';
+  return null;
+}
+async function uploadPhoto(path, file){
+  const bytes = await file.arrayBuffer();
+  await apiRequest(path, {method: 'POST', headers: {'Content-Type': file.type || 'image/jpeg'}, body: bytes});
+}
+
+/* ---------- добавление анкеты ---------- */
+// Шаги: 1 — кого добавляете, 2 — категория, 3 — о специалисте, 4 — контакты,
+// 5 — адрес, 6 — проверка. Черновик сохраняется на телефоне после каждого изменения.
+const ADD_STEPS = 6;
+const DRAFT_KEY = 'krug_add_draft';
+let addResultNote = '';
+let draftRestored = false;
+function newAddForm(){
+  return {
+    step: 1,
+    claimSelf: null,
+    category: null, subcat: null,
+    name: '', city: currentCity, worksOnline: false, about: '', services: [''],
+    contacts: {telegram:'', instagram:'', phone:'', website:''},
+    hasLocation: false, address: '',
+    photoFile: null, photoPreview: null,
+    dupChecked: ''
+  };
+}
+function saveAddDraft(){
+  if(!addForm || addForm.step === 'success') return;
+  const {photoFile, photoPreview, ...data} = addForm;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch(e){}
+}
+function clearAddDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
+function readAddDraft(){
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if(!d || typeof d !== 'object' || !d.contacts || !Array.isArray(d.services)) return null;
+    return Object.assign(newAddForm(), d, {photoFile: null, photoPreview: null});
+  } catch(e){ return null; }
+}
+function openAddForm(){
+  closeMenu();
+  const draft = readAddDraft();
+  const meaningful = draft && (draft.step > 1 || draft.name || draft.category);
+  addForm = meaningful ? draft : newAddForm();
+  draftRestored = !!meaningful;
+  showScreen('add');
+  renderAddStep();
+}
+function restartAddForm(){
+  clearAddDraft();
+  addForm = newAddForm();
+  draftRestored = false;
+  renderAddStep();
+}
+function chooseAddMode(self){
+  addForm.claimSelf = self;
+  saveAddDraft();
+  renderAddStep();
+}
+function pickCategoryForForm(){
+  openPicker('Категория', CATEGORIES.map(c => ({id:c.id, label:c.label})), addForm.category, (id) => {
+    addForm.category = id; addForm.subcat = null; saveAddDraft(); renderAddStep();
+    pickSubcatForForm();
+  });
+}
+function pickSubcatForForm(){
+  const cat = CATEGORIES.find(c => c.id === addForm.category);
+  if(!cat) return;
+  openPicker('Подкатегория', cat.subcats, addForm.subcat, (id) => { addForm.subcat = id; saveAddDraft(); renderAddStep(); });
+}
+
+function stepModeHtml(){
+  const card = (self, title, text) => `
+    <div class="choice-card ${addForm.claimSelf === self ? 'active' : ''}" onclick="chooseAddMode(${self})">
+      <div class="choice-title">${title}</div>
+      <div class="note-text">${text}</div>
+    </div>`;
+  return `
+    <div class="field-label">КОГО ВЫ ДОБАВЛЯЕТЕ?</div>
+    ${card(true, 'Себя', 'Я специалист и хочу, чтобы меня находили. Анкетой смогу управлять сам.')}
+    ${card(false, 'Советую специалиста', 'Хочу добавить хорошего мастера, врача или другого специалиста, которого знаю.')}
+  `;
+}
+function stepCategoryHtml(){
+  const cat = addForm.category ? CATEGORIES.find(c => c.id === addForm.category) : null;
+  const sub = (cat && addForm.subcat) ? cat.subcats.find(s => s.id === addForm.subcat) : null;
+  return `
+    <div class="field-label">КАТЕГОРИЯ И ПОДКАТЕГОРИЯ</div>
+    <div class="form-row" onclick="pickCategoryForForm()">
+      <div class="form-row-label">Категория</div>
+      <div class="form-row-value">${cat ? escapeAttr(cat.label) : 'Выбрать'} ${chevronRight()}</div>
+    </div>
+    <div class="form-row ${!cat ? 'disabled' : ''}" onclick="${cat ? 'pickSubcatForForm()' : ''}">
+      <div class="form-row-label">Подкатегория</div>
+      <div class="form-row-value">${sub ? escapeAttr(sub.label) : 'Выбрать'} ${chevronRight()}</div>
+    </div>
+  `;
+}
+function stepInfoHtml(){
+  return fieldPhotoHtml('addForm') + fieldsInfoHtml('addForm');
+}
+function stepContactsHtml(){
+  const note = addForm.claimSelf
+    ? `<div class="note-text" style="margin-top:10px;">Если укажете свой Telegram (тот, с которого открыто приложение), анкета сразу будет отмечена как ваша — сможете её редактировать, смотреть статистику и продвигать.</div>`
+    : '';
+  return fieldsContactsHtml('addForm') + note;
+}
+function stepLocationHtml(){ return fieldsLocationHtml('addForm'); }
+function stepReviewHtml(){
+  const cat = CATEGORIES.find(c => c.id === addForm.category);
+  const sub = cat ? cat.subcats.find(s => s.id === addForm.subcat) : null;
+  const city = CITIES.find(c => c.id === addForm.city);
+  const filledContacts = CONTACT_ORDER.filter(t => addForm.contacts[t].trim());
+  const row = (label, value) => `<div class="review-row"><span class="review-row-label">${label}</span><span class="review-row-value">${value}</span></div>`;
+  return `
+    <div class="field-label">ПРОВЕРЬТЕ ДАННЫЕ</div>
+    <div class="review-block">
+      ${row('Кого добавляете', addForm.claimSelf ? 'Себя' : 'Советую специалиста')}
+      ${row('Категория', cat && sub ? escapeAttr(cat.label) + ' → ' + escapeAttr(sub.label) : '—')}
+      ${row('Имя', escapeAttr(addForm.name) || '—')}
+      ${row('Город', city ? escapeAttr(city.label) + (addForm.worksOnline ? ' · онлайн по стране' : '') : '—')}
+      ${row('Фото', addForm.photoFile ? 'Добавлено' : 'Без фото')}
+      ${row('Услуги', escapeAttr(addForm.services.filter(s => s.trim()).join(', ')) || '—')}
+      ${row('Контакты', filledContacts.map(t => CONTACT_LABELS[t]).join(', ') || '—')}
+      ${row('Адрес', addForm.hasLocation ? (escapeAttr(addForm.address) || '—') : 'Без адреса')}
+    </div>
+    <div class="note-text">После отправки анкета попадёт на проверку модератору. Обычно это занимает меньше суток.</div>
+  `;
+}
+function stepSuccessHtml(){
+  return `<div class="success-wrap">
+    <div class="success-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CHECK}</svg></div>
+    <div class="success-title">Анкета отправлена</div>
+    <div class="success-text">Мы проверим её и опубликуем в каталоге. Обычно это занимает меньше суток — бот сообщит вам о результате.${addResultNote ? ' ' + escapeAttr(addResultNote) : ''}</div>
+  </div>`;
+}
+
+function renderAddStep(){
+  const content = document.getElementById('add-step-content');
+  const step = addForm.step;
+  const draftNote = draftRestored && step !== 'success'
+    ? `<div class="draft-note"><span>Продолжаем с черновика${addForm.photoFile ? '' : ' (фото нужно выбрать заново)'}</span><button onclick="restartAddForm()">Начать заново</button></div>`
+    : '';
+  const html = step === 1 ? stepModeHtml()
+    : step === 2 ? stepCategoryHtml()
+    : step === 3 ? stepInfoHtml()
+    : step === 4 ? stepContactsHtml()
+    : step === 5 ? stepLocationHtml()
+    : step === 6 ? stepReviewHtml()
+    : stepSuccessHtml();
+  content.innerHTML = draftNote + html;
+
+  const done = step === 'success';
+  document.getElementById('add-step-label').textContent = done ? '' : `ШАГ ${step} ИЗ ${ADD_STEPS}`;
+  const progress = document.getElementById('add-progress');
+  progress.style.display = done ? 'none' : 'flex';
+  if(!done){
+    progress.innerHTML = Array.from({length: ADD_STEPS}, (_, i) => `<div class="progress-dot ${i + 1 <= step ? 'active' : ''}"></div>`).join('');
+  }
+  const bar = document.getElementById('add-bottom-bar');
+  if(done){
+    bar.innerHTML = `<button class="btn-full" onclick="goHome()">На главную</button>`;
+  } else {
+    const label = step === ADD_STEPS ? 'Отправить на проверку' : 'Далее';
+    bar.innerHTML = `<button class="btn-full" id="add-next-btn" onclick="nextAddStep()">${label}</button>`;
+  }
+}
+
+// Есть ли уже такой специалист в каталоге (по Telegram, Instagram, телефону, сайту)
+async function findDuplicates(){
+  const key = JSON.stringify(addForm.contacts);
+  if(addForm.dupChecked === key) return [];
+  try {
+    const payload = formPayload(addForm);
+    const found = await apiRequest('/api/specialists/check-duplicates', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        contactsTelegram: payload.contactsTelegram, contactsInstagram: payload.contactsInstagram,
+        contactsPhone: payload.contactsPhone, contactsWebsite: payload.contactsWebsite
+      })
+    });
+    addForm.dupChecked = key;
+    return listFromApi(found);
+  } catch(e){
+    return []; // проверка не обязательна — не мешаем подать анкету
+  }
+}
+function showDupSheet(specs){
+  document.getElementById('dup-content').innerHTML = `
+    <div class="note-text" style="margin-bottom:14px;">В каталоге уже есть анкета с такими же контактами. Возможно, это тот же специалист — тогда новая анкета не нужна.</div>
+    ${specs.map(s => renderSpecialistCard(s, 'add')).join('')}
+    <button class="btn-full" onclick="closeDupSheet(); addForm.step++; saveAddDraft(); renderAddStep();">Это другой специалист — продолжить</button>
+  `;
+  document.getElementById('dupSheet').classList.add('open');
+  document.getElementById('dupOverlay').classList.add('open');
+}
+function closeDupSheet(){
+  document.getElementById('dupSheet').classList.remove('open');
+  document.getElementById('dupOverlay').classList.remove('open');
+}
+
+let addSubmitting = false;
+async function nextAddStep(){
+  if(addSubmitting) return;
+  const step = addForm.step;
+  if(step === 1 && addForm.claimSelf === null){ showToast('Выберите, кого вы добавляете'); return; }
+  if(step === 2 && (!addForm.category || !addForm.subcat)){ showToast('Выберите категорию и подкатегорию'); return; }
+  const problem = formProblem(addForm, step === 3 ? 'info' : step === 4 ? 'contacts' : step === 5 ? 'location' : '');
+  if(problem){ showToast(problem); return; }
+  draftRestored = false;
+  if(step === 4){
+    addSubmitting = true;
+    const btn = document.getElementById('add-next-btn');
+    if(btn) btn.innerHTML = '<span class="spinner" style="width:18px; height:18px; border-color:var(--muted); border-top-color:var(--paper);"></span>';
+    const dups = await findDuplicates();
+    addSubmitting = false;
+    if(dups.length){ renderAddStep(); showDupSheet(dups); return; }
+  }
+  if(step === ADD_STEPS){
+    await submitAddForm();
+    return;
+  }
+  addForm.step++;
+  saveAddDraft();
+  renderAddStep();
+  document.getElementById('screen-add').scrollTop = 0;
+}
+
+async function submitAddForm(){
+  if(!tgInitData){ showToast('Добавить анкету можно только в приложении внутри Telegram'); return; }
+  addSubmitting = true;
+  const btn = document.getElementById('add-next-btn');
+  if(btn) btn.innerHTML = '<span class="spinner" style="width:18px; height:18px; border-color:var(--muted); border-top-color:var(--paper);"></span>';
+  try {
+    const sub = CATEGORIES.find(c => c.id === addForm.category).subcats.find(s => s.id === addForm.subcat);
+    const created = await apiRequest('/api/specialists', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(Object.assign(formPayload(addForm), {
+        role: sub.label, categoryId: addForm.category, subcategoryId: addForm.subcat
+      }))
+    });
+    const spec = mapApiSpecialist(created);
+    ALL_SPECIALISTS[spec.id] = spec;
+    ensureBotWriteAccess();
+    addResultNote = '';
+
+    if(addForm.photoFile){
+      try { await uploadPhoto(`/api/me/specialists/${spec.id}/submission-photo`, addForm.photoFile); }
+      catch(e){ addResultNote = 'Фото загрузить не удалось — его можно будет добавить позже.'; }
+    }
+    // «Это я» — сразу пробуем подтвердить по Telegram-аккаунту
+    if(addForm.claimSelf){
+      try {
+        const result = await apiRequest(`/api/me/specialists/${spec.id}/claim`, {method: 'POST'});
+        if(result.verified){
+          spec.verified = true;
+          MY_LISTING_IDS.add(spec.id);
+          addResultNote += (addResultNote ? ' ' : '') + 'Анкета отмечена как ваша — после публикации сможете её редактировать и продвигать в «Мои услуги».';
+        } else {
+          addResultNote += (addResultNote ? ' ' : '') + 'Чтобы управлять анкетой, подтвердите, что она ваша, — в «Мои услуги».';
+        }
+      } catch(e){ /* подтвердить можно позже из кабинета */ }
+    }
+    clearAddDraft();
+    if(addForm.photoPreview) URL.revokeObjectURL(addForm.photoPreview);
+    addForm.step = 'success';
+    renderAddStep();
+    haptic('medium');
+  } catch(e) {
+    showToast(e.message && !/^Ошибка сервера/.test(e.message) ? e.message : 'Не удалось отправить анкету. Проверьте подключение и попробуйте ещё раз.');
+    renderAddStep();
+  } finally {
+    addSubmitting = false;
+  }
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+// Кружок загрузки для всех мест, где ждём ответа сервера
+const LOADER_HTML = '<div class="loader"><div class="spinner"></div></div>';
+// Всплывашка с кружком вместо текста (например, пока готовится карточка "поделиться").
+// Сама скрывается через 8 секунд или когда покажется обычное сообщение.
+function showSpinnerToast(){
+  const t = document.getElementById('toast');
+  t.innerHTML = '<span class="spinner"></span>';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 8000);
+}
+function hideToast(){
+  clearTimeout(toastTimer);
+  document.getElementById('toast').classList.remove('show');
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+/* ---------- personal cabinet ("Мои услуги") ---------- */
+async function openCabinet(){
+  closeMenu();
+  showScreen('cabinet');
+  await loadMyListingsFromServer();
+  renderCabinetScreen();
+}
+
+// Подгружает актуальный список анкет владельца с сервера (статус, правки, сроки PRO/буста)
+async function loadMyListingsFromServer(){
+  if(!tgInitData){
+    document.getElementById('cabinet-items').innerHTML = `<div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS.briefcase}</svg></div>
+        <div class="empty-title">Доступно только в Telegram</div>
+        <div class="empty-text">Откройте приложение через кнопку меню бота, чтобы увидеть свои анкеты.</div>
+      </div>`;
+    return false;
+  }
+  if(!MY_LISTING_IDS.size) document.getElementById('cabinet-items').innerHTML = LOADER_HTML;
+  try {
+    const mine = await apiRequest('/api/me/specialists');
+    MY_LISTING_IDS = new Set();
+    mine.forEach(raw => {
+      const spec = mapApiSpecialist(raw);
+      ALL_SPECIALISTS[spec.id] = spec;
+      MY_LISTING_IDS.add(spec.id);
+    });
+    return true;
+  } catch(e){
+    console.error(e);
+    showToast('Не удалось загрузить ваши анкеты');
+    return false;
+  }
+}
+function shortDay(iso){
+  if(!iso) return '';
+  return new Date(iso).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long'});
+}
+function statusChipHtml(s){
+  if(s.status === 'pending') return `<span class="status-chip">На проверке</span>`;
+  if(s.status === 'rejected') return `<span class="status-chip rejected">Отклонено</span>`;
+  return `<span class="status-chip published">Опубликовано</span>`
+    + (s.hasPendingChanges ? ` <span class="status-chip">Правки на проверке</span>` : '');
+}
+function proButtonLabel(s){
+  if(!s.pro) return 'Оформить PRO';
+  return s.proRecurring ? 'PRO · продлевается' : 'PRO до ' + shortDay(s.proExpiresAt);
+}
+function boostButtonLabel(s){
+  if(s.boosted) return 'Буст до ' + shortDay(s.boostedUntil);
+  return s.trialBoostAvailable ? 'Буст — 3 дня бесплатно' : 'Забустить';
+}
+function cabinetCardHtml(s){
+  const clickable = s.status === 'published';
+  return `
+  <div class="spec-card">
+    ${s.boosted ? `<div class="top-ribbon">ТОП</div>` : ''}
+    <div class="spec-card-top" ${clickable ? `onclick="openProfileById(${s.id}, 'cabinet')" style="cursor:pointer;"` : `style="cursor:default;"`}>
+      <div class="avatar">${avatarHtml(s)}</div>
+      <div class="spec-info">
+        <div class="spec-name-row">
+          <span class="spec-name">${escapeAttr(s.name)}</span>
+          ${s.verified ? `<svg class="verified-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${CHECK}</svg>` : ''}
+          ${s.pro ? `<span class="pro-chip">PRO</span>` : ''}
+        </div>
+        <div class="spec-role">${escapeAttr(s.role)}</div>
+        ${s.recommendCount ? `<div class="card-meta">${escapeAttr(recommendText(s.recommendCount))}</div>` : ''}
+      </div>
+    </div>
+    <div style="margin-top:10px;">${statusChipHtml(s)}</div>
+    ${s.status === 'rejected' ? `<div class="note-text" style="margin-top:8px;">Причина: ${escapeAttr(s.rejectionReason)}${s.verified ? ' Исправьте анкету — она снова уйдёт на проверку.' : ''}</div>` : ''}
+    ${s.hasPendingChanges ? `<div class="note-text" style="margin-top:8px;">Пока правки проверяются, в каталоге показывается прежняя версия анкеты.</div>` : ''}
+    ${s.editRejectionReason ? `
+      <div class="note-text" style="margin-top:8px;">
+        Ваши последние изменения отклонены модератором. Причина: ${escapeAttr(s.editRejectionReason)}
+        <br><button class="subcat-chip" style="margin-top:8px;" onclick="dismissEditRejection(${s.id})">Понятно</button>
+      </div>
+    ` : ''}
+    ${!s.verified && s.status !== 'rejected' ? `
+      <div class="note-text" style="margin-top:10px;">Вы добавили эту анкету в каталог. Управлять ею может только её владелец после подтверждения.</div>
+      <div class="cabinet-actions">
+        <button class="subcat-chip" onclick="openClaimIntro(${s.id})">Подтвердить владение анкетой</button>
+      </div>
+    ` : ''}
+    ${s.verified && s.status === 'published' ? `
+      <div class="cabinet-actions">
+        <button class="subcat-chip" onclick="openMoneySheet(${s.id}, 'pro')">${proButtonLabel(s)}</button>
+        <button class="subcat-chip" onclick="openMoneySheet(${s.id}, 'boost')">${boostButtonLabel(s)}</button>
+      </div>
+      <div class="cabinet-actions" style="margin-top:8px;">
+        <button class="subcat-chip" onclick="openOwnStatsSheet(${s.id})">📊 Статистика</button>
+      </div>
+    ` : ''}
+    ${s.verified ? `
+      <div class="cabinet-actions" style="margin-top:8px;">
+        <button class="subcat-chip" onclick="openEditOwnSheet(${s.id})">Редактировать</button>
+        <button class="subcat-chip" onclick="deleteOwnListing(${s.id})" style="color:var(--danger); border-color:var(--danger);">Удалить</button>
+      </div>
+    ` : ''}
+  </div>`;
+}
+async function dismissEditRejection(id){
+  try {
+    await apiRequest(`/api/me/specialists/${id}/dismiss-edit-rejection`, {method: 'POST'});
+    if(ALL_SPECIALISTS[id]) ALL_SPECIALISTS[id].editRejectionReason = null;
+    renderCabinetScreen();
+  } catch(e){
+    showToast('Не удалось скрыть уведомление');
+  }
+}
+function renderCabinetScreen(){
+  const specs = Array.from(MY_LISTING_IDS).map(id => ALL_SPECIALISTS[id]).filter(Boolean);
+  const addButton = `<button class="btn-full" style="margin-bottom:16px;" onclick="openAddForm()">+ Добавить анкету</button>`;
+  document.getElementById('cabinet-items').innerHTML = specs.length
+    ? addButton + specs.map(s => cabinetCardHtml(s)).join('')
+    : `<div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${ICONS.briefcase}</svg></div>
+        <div class="empty-title">Пока нет своих анкет</div>
+        <div class="empty-text">Добавьте анкету о себе или подтвердите существующую — они появятся здесь.</div>
+        <button class="btn-full" style="margin-top:16px;" onclick="openAddForm()">Добавить специалиста</button>
+      </div>`;
+}
+
+/* ---------- владелец: редактирование/удаление своей анкеты ---------- */
+function confirmDialog(text){
+  return new Promise(resolve => {
+    if(tg && tg.showConfirm && (!tg.isVersionAtLeast || tg.isVersionAtLeast('6.2'))){
+      try { tg.showConfirm(text, ok => resolve(!!ok)); return; } catch(e){}
+    }
+    resolve(window.confirm(text));
+  });
+}
+async function deleteOwnListing(id){
+  const s = ALL_SPECIALISTS[id];
+  const extra = s && s.pro && s.proRecurring ? ' Подписка PRO тоже будет отменена.' : '';
+  if(!await confirmDialog('Удалить анкету безвозвратно? Отменить это будет нельзя.' + extra)) return;
+  try {
+    await apiRequest(`/api/me/specialists/${id}`, {method: 'DELETE'});
+    MY_LISTING_IDS.delete(id);
+    delete ALL_SPECIALISTS[id];
+    renderCabinetScreen();
+    showToast('Анкета удалена');
+  } catch(e){
+    showToast('Не удалось удалить анкету');
+  }
+}
+
+// Форма правки — те же поля, что и при добавлении. Если правки уже ждут проверки,
+// форма показывает их (а не старую версию), чтобы человек продолжил с того же места.
+function openEditOwnSheet(id){
+  const base = ALL_SPECIALISTS[id];
+  if(!base) return;
+  const pc = base.pendingChanges || {};
+  const val = (key, fallback) => (key in pc ? pc[key] : fallback);
+  const services = val('services', base.services) || [];
+  const address = val('locationAddress', base.location ? base.location.address : null);
+  editForm = {
+    id,
+    pro: base.pro,
+    name: val('name', base.name) || '',
+    city: val('cityId', base.cityId),
+    worksOnline: !!val('worksOnline', base.worksOnline),
+    about: val('about', base.about) || '',
+    services: services.length ? services.slice() : [''],
+    contacts: {
+      telegram: val('contactsTelegram', base.contacts.telegram) || '',
+      instagram: val('contactsInstagram', base.contacts.instagram) || '',
+      phone: val('contactsPhone', base.contacts.phone) || '',
+      website: val('contactsWebsite', base.contacts.website) || ''
+    },
+    hasLocation: !!address,
+    address: address || '',
+    extraSubcategories: (val('extraSubcategories', base.extraSubcategories) || []).slice(),
+    photoFile: null, photoPreview: null
+  };
+  editForm.original = JSON.stringify(editPayload(editForm));
+  renderEditOwnSheet();
+  document.getElementById('editOwnSheet').classList.add('open');
+  document.getElementById('editOwnOverlay').classList.add('open');
+}
+function closeEditOwnSheet(){
+  document.getElementById('editOwnSheet').classList.remove('open');
+  document.getElementById('editOwnOverlay').classList.remove('open');
+}
+function editPayload(form){
+  const p = formPayload(form);
+  if(form.pro) p.extraSubcategories = form.extraSubcategories;
+  return p;
+}
+function subcatLabel(subId){
+  for(const cat of CATEGORIES){
+    const sub = cat.subcats.find(s => s.id === subId);
+    if(sub) return sub.label;
+  }
+  return subId;
+}
+function extraSubcatsHtml(){
+  const base = ALL_SPECIALISTS[editForm.id];
+  if(!editForm.pro){
+    return `
+      <div class="field-label">ДОПОЛНИТЕЛЬНЫЕ ПОДКАТЕГОРИИ</div>
+      <div class="note-text">С PRO анкету можно показывать и в других подкатегориях — например, «Маникюр» и «Брови/Ресницы».</div>`;
+  }
+  return `
+    <div class="field-label">ДОПОЛНИТЕЛЬНЫЕ ПОДКАТЕГОРИИ · PRO</div>
+    <div class="note-text" style="margin-bottom:10px;">Основная: ${escapeAttr(subcatLabel(base.subcatId))}. Анкета будет показываться и в выбранных ниже, пока активен PRO.</div>
+    <div class="chip-list">
+      ${editForm.extraSubcategories.map(id => `
+        <span class="chip-removable">${escapeAttr(subcatLabel(id))}
+          <button aria-label="Убрать" onclick="removeExtraSubcat('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">${ICONS.xmark}</svg></button>
+        </span>`).join('')}
+    </div>
+    <button class="add-link-btn" onclick="addExtraSubcat()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${ICONS.plus}</svg>Добавить подкатегорию</button>`;
+}
+function addExtraSubcat(){
+  openPicker('Категория', CATEGORIES.map(c => ({id: c.id, label: c.label})), null, (catId) => {
+    const cat = CATEGORIES.find(c => c.id === catId);
+    const base = ALL_SPECIALISTS[editForm.id];
+    const options = cat.subcats.filter(s => s.id !== base.subcatId && !editForm.extraSubcategories.includes(s.id));
+    if(!options.length){ showToast('В этой категории всё уже выбрано'); return; }
+    setTimeout(() => openPicker(cat.label, options, null, (subId) => {
+      editForm.extraSubcategories.push(subId);
+      renderEditOwnSheet();
+    }), 0);
+  });
+}
+function removeExtraSubcat(id){
+  editForm.extraSubcategories = editForm.extraSubcategories.filter(x => x !== id);
+  renderEditOwnSheet();
+}
+function renderEditOwnSheet(){
+  const box = document.getElementById('edit-own-content');
+  const scroll = document.getElementById('editOwnSheet').scrollTop;
+  const base = ALL_SPECIALISTS[editForm.id];
+  box.innerHTML = `
+    <div class="note-text">Правки уходят на проверку модератору — пока их проверяют, в каталоге показывается прежняя версия анкеты.</div>
+    ${fieldPhotoHtml('editForm', avatarHtml(base))}
+    ${fieldsInfoHtml('editForm')}
+    ${extraSubcatsHtml()}
+    <div class="field-label" style="margin-top:26px;">КОНТАКТЫ</div>
+    ${fieldsContactsHtml('editForm')}
+    <div style="margin-top:20px;">${fieldsLocationHtml('editForm')}</div>
+    <button class="btn-full" id="edit-save-btn" style="margin-top:20px;" onclick="saveEditOwnForm()">Отправить на проверку</button>
+  `;
+  document.getElementById('editOwnSheet').scrollTop = scroll;
+}
+let editSaving = false;
+async function saveEditOwnForm(){
+  if(editSaving) return;
+  const problem = formProblem(editForm, 'info') || formProblem(editForm, 'contacts') || formProblem(editForm, 'location');
+  if(problem){ showToast(problem); return; }
+  const payload = editPayload(editForm);
+  const changed = JSON.stringify(payload) !== editForm.original;
+  if(!changed && !editForm.photoFile){ showToast('Вы ничего не изменили'); return; }
+  editSaving = true;
+  const btn = document.getElementById('edit-save-btn');
+  if(btn) btn.innerHTML = '<span class="spinner" style="width:18px; height:18px; border-color:var(--muted); border-top-color:var(--paper);"></span>';
+  try {
+    if(changed){
+      await apiRequest(`/api/me/specialists/${editForm.id}`, {
+        method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+    }
+    if(editForm.photoFile){
+      await uploadPhoto(`/api/me/specialists/${editForm.id}/photo`, editForm.photoFile);
+    }
+    if(editForm.photoPreview) URL.revokeObjectURL(editForm.photoPreview);
+    closeEditOwnSheet();
+    showToast('Правки отправлены на проверку');
+    await loadMyListingsFromServer();
+    renderCabinetScreen();
+  } catch(e){
+    showToast('Не удалось сохранить: ' + e.message);
+    if(btn) btn.textContent = 'Отправить на проверку';
+  } finally {
+    editSaving = false;
+  }
+}
+
+/* ---------- PRO / Boost purchase ---------- */
+/* ---------- статистика своей анкеты ---------- */
+const CONTACT_STAT_LABELS = {telegram:'Telegram', phone:'Телефон', instagram:'Instagram', website:'Сайт', map:'Адрес на карте'};
+const VIEW_SOURCE_LABELS = {catalog:'Из каталога', search:'Из поиска', favorites:'Из избранного', share:'По ссылке «поделиться»', ref:'Из рекламы КРУГ', home:'С главной', other:'Другое', unknown:'Другое'};
+async function openOwnStatsSheet(id){
+  const content = document.getElementById('own-stats-content');
+  content.innerHTML = LOADER_HTML;
+  document.getElementById('ownStatsSheet').classList.add('open');
+  document.getElementById('ownStatsOverlay').classList.add('open');
+  try {
+    const st = await apiRequest(`/api/me/specialists/${id}/stats`);
+    content.innerHTML = st.limited ? ownStatsLimitedHtml(st, id) : ownStatsHtml(st);
+  } catch(e){
+    content.innerHTML = `<div class="note-text" style="padding:10px 0;">${escapeAttr(e.message || 'Не удалось загрузить статистику')}</div>`;
+  }
+}
+function closeOwnStatsSheet(){
+  document.getElementById('ownStatsSheet').classList.remove('open');
+  document.getElementById('ownStatsOverlay').classList.remove('open');
+}
+function shortDate(iso){
+  const [y, m, d] = iso.split('-');
+  return d + '.' + m;
+}
+function viewsChartHtml(st){
+  const max = Math.max(1, ...st.daily.map(d => d.views));
+  const bars = st.daily.map(d => `<div class="${d.views ? '' : 'zero'}" style="height:${Math.max(3, Math.round(d.views / max * 100))}%;" title="${shortDate(d.date)}: ${d.views}"></div>`).join('');
+  const first = st.daily[0], last = st.daily[st.daily.length - 1];
+  return `<div class="mini-chart">${bars}</div>
+    <div class="mini-chart-legend"><span>${shortDate(first.date)}</span><span>${shortDate(last.date)}</span></div>`;
+}
+// Без PRO и буста — только просмотры, остальное показываем как закрытое
+function ownStatsLimitedHtml(st, id){
+  return `
+    <div class="note-text" style="margin-bottom:12px;">За последние ${st.periodDays} дней</div>
+    <div class="stat-tiles">
+      <div class="stat-tile"><div class="stat-tile-num">${st.views.period}</div><div class="stat-tile-label">Просмотров анкеты</div></div>
+      <div class="stat-tile"><div class="stat-tile-num">${st.uniqueViewers.period}</div><div class="stat-tile-label">Разных людей смотрели</div></div>
+    </div>
+    <div class="block-title">ПРОСМОТРЫ ПО ДНЯМ</div>
+    ${viewsChartHtml(st)}
+    <div class="block-title">ЗА ВСЁ ВРЕМЯ</div>
+    <div class="kv-row"><span>Просмотров</span><b>${st.views.total}</b></div>
+    <div class="kv-row"><span>Разных людей</span><b>${st.uniqueViewers.total}</b></div>
+    <div class="stat-tile" style="margin-top:18px;">
+      <div style="font-weight:800; font-size:14px;">🔒 Полная статистика — с PRO или бустом</div>
+      <div class="note-text" style="margin-top:6px;">Сколько людей связались с вами и как (Telegram, телефон, Instagram, сайт), откуда смотрят анкету, сколько раз ею поделились и добавили в избранное.</div>
+      <div class="cabinet-actions">
+        <button class="subcat-chip" onclick="closeOwnStatsSheet(); openMoneySheet(${id}, 'pro')">Оформить PRO</button>
+        <button class="subcat-chip" onclick="closeOwnStatsSheet(); openMoneySheet(${id}, 'boost')">Забустить</button>
+      </div>
+    </div>
+    <div class="note-text" style="margin-top:14px;">Повторные просмотры одного человека в течение 30 минут считаются одним. Ваши собственные просмотры не учитываются.</div>
+  `;
+}
+function ownStatsHtml(st){
+  const max = Math.max(1, ...st.daily.map(d => d.views));
+  const bars = st.daily.map(d => `<div class="${d.views ? '' : 'zero'}" style="height:${Math.max(3, Math.round(d.views / max * 100))}%;" title="${shortDate(d.date)}: ${d.views}"></div>`).join('');
+  const contactRows = Object.entries(st.contacts.byType).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<div class="kv-row"><span>${escapeAttr(CONTACT_STAT_LABELS[k] || k)}</span><b>${v}</b></div>`).join('')
+    || `<div class="note-text" style="padding:8px 0;">Пока никто не нажимал на контакты</div>`;
+  const sourceRows = Object.entries(st.sources).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<div class="kv-row"><span>${escapeAttr(VIEW_SOURCE_LABELS[k] || k)}</span><b>${v}</b></div>`).join('')
+    || `<div class="note-text" style="padding:8px 0;">Пока нет просмотров</div>`;
+  const first = st.daily[0], last = st.daily[st.daily.length - 1];
+  return `
+    <div class="note-text" style="margin-bottom:12px;">За последние ${st.periodDays} дней</div>
+    <div class="stat-tiles">
+      <div class="stat-tile"><div class="stat-tile-num">${st.views.period}</div><div class="stat-tile-label">Просмотров анкеты</div></div>
+      <div class="stat-tile"><div class="stat-tile-num">${st.uniqueViewers.period}</div><div class="stat-tile-label">Разных людей смотрели</div></div>
+      <div class="stat-tile"><div class="stat-tile-num">${st.contacts.period}</div><div class="stat-tile-label">Нажатий на контакты</div></div>
+      <div class="stat-tile"><div class="stat-tile-num">${st.contactRate}%</div><div class="stat-tile-label">Посмотревших связались с вами</div></div>
+    </div>
+    <div class="block-title">ПРОСМОТРЫ ПО ДНЯМ</div>
+    <div class="mini-chart">${bars}</div>
+    <div class="mini-chart-legend"><span>${shortDate(first.date)}</span><span>${shortDate(last.date)}</span></div>
+    <div class="block-title">КАК С ВАМИ СВЯЗЫВАЛИСЬ</div>
+    ${contactRows}
+    <div class="block-title">ОТКУДА СМОТРЯТ</div>
+    ${sourceRows}
+    <div class="block-title">ЗА ВСЁ ВРЕМЯ</div>
+    <div class="kv-row"><span>Просмотров</span><b>${st.views.total}</b></div>
+    <div class="kv-row"><span>Разных людей</span><b>${st.uniqueViewers.total}</b></div>
+    <div class="kv-row"><span>Нажатий на контакты</span><b>${st.contacts.total}</b></div>
+    <div class="kv-row"><span>Поделились анкетой</span><b>${st.shares.total}</b></div>
+    <div class="kv-row"><span>Сейчас в избранном</span><b>${st.favorites}</b></div>
+    <div class="note-text" style="margin-top:14px;">Повторные просмотры одного человека в течение 30 минут считаются одним. Ваши собственные просмотры не учитываются. Кто именно смотрел анкету, не видно никому, только количество.</div>
+  `;
+}
+
+function openMoneySheet(id, type){
+  moneySpecId = id; moneyType = type; selectedBoostDays = 7;
+  document.getElementById('money-title').textContent = type === 'pro' ? 'PRO-подписка' : 'Буст анкеты';
+  renderMoneySheet();
+  document.getElementById('moneySheet').classList.add('open');
+  document.getElementById('moneyOverlay').classList.add('open');
+}
+function closeMoneySheet(){
+  document.getElementById('moneySheet').classList.remove('open');
+  document.getElementById('moneyOverlay').classList.remove('open');
+}
+function benefitRow(text){
+  return `<div class="benefit-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${CHECK}</svg>${text}</div>`;
+}
+function renderMoneySheet(){
+  const content = document.getElementById('money-content');
+  const spec = ALL_SPECIALISTS[moneySpecId];
+  if(!spec) return;
+  if(moneyType === 'pro'){
+    let action;
+    if(spec.pro && spec.proRecurring){
+      action = `<div class="note-text">PRO подключён и продлевается автоматически — следующее продление ${shortDay(spec.proExpiresAt)}. Отменить подписку можно в Telegram: Настройки → Мои звёзды.</div>`;
+    } else {
+      action = spec.pro
+        ? `<div class="note-text" style="margin-bottom:12px;">PRO действует до ${shortDay(spec.proExpiresAt)}. Продление добавит ещё месяц к этому сроку — дни не сгорят.</div>
+           <button class="btn-full" onclick="confirmPro()">Продлить на месяц за ${PRO_PRICE} ⭐</button>`
+        : `<button class="btn-full" onclick="confirmPro()">Оформить за ${PRO_PRICE} ⭐ в месяц</button>
+           <div class="note-text" style="margin-top:10px; text-align:center;">Продлевается автоматически. Отменить можно в любой момент в Telegram.</div>`;
+    }
+    content.innerHTML = `
+      ${benefitRow('Анкета выше обычных в списках и в поиске через бота')}
+      ${benefitRow('Бейдж «PRO» у имени')}
+      ${benefitRow('Показ в дополнительных подкатегориях — сколько нужно')}
+      ${benefitRow('Приоритетная проверка анкеты и правок')}
+      ${benefitRow('Полная статистика: контакты, откуда смотрят, избранное')}
+      <div class="price-row"><span>Подписка, в месяц</span><span>${PRO_PRICE} ⭐</span></div>
+      ${action}
+    `;
+  } else {
+    const active = spec.boosted
+      ? `<div class="note-text" style="margin-bottom:14px;">Буст активен до ${shortDay(spec.boostedUntil)}. Новая покупка продлит его — дни не сгорят.</div>`
+      : '';
+    const trial = !spec.boosted && spec.trialBoostAvailable
+      ? `<button class="btn-full" style="margin-bottom:12px;" onclick="startTrialBoost()">Попробовать бесплатно — 3 дня</button>
+         <div class="note-text" style="margin-bottom:16px; text-align:center;">Один раз для каждой анкеты. Потом — по желанию за звёзды.</div>`
+      : '';
+    content.innerHTML = `
+      <div class="note-text" style="margin-bottom:14px;">Поднимает анкету в начало списка своей подкатегории на выбранный срок. Пока буст активен, открыта и полная статистика анкеты.</div>
+      ${active}${trial}
+      <div class="duration-row">
+        <div class="duration-option ${selectedBoostDays === 7 ? 'active' : ''}" onclick="selectBoostDays(7)"><div class="d-label">7 дней</div><div class="d-price">${BOOST_PRICES[7]} ⭐</div></div>
+        <div class="duration-option ${selectedBoostDays === 30 ? 'active' : ''}" onclick="selectBoostDays(30)"><div class="d-label">30 дней</div><div class="d-price">${BOOST_PRICES[30]} ⭐</div></div>
+      </div>
+      <button class="btn-full" onclick="confirmBoost()">${spec.boosted ? 'Продлить' : 'Забустить'} за ${BOOST_PRICES[selectedBoostDays]} ⭐</button>
+    `;
+  }
+}
+function selectBoostDays(d){ selectedBoostDays = d; renderMoneySheet(); }
+
+async function startTrialBoost(){
+  const id = moneySpecId;
+  try {
+    const res = await apiRequest(`/api/me/specialists/${id}/trial-boost`, {method: 'POST'});
+    closeMoneySheet();
+    haptic('medium');
+    showToast('Буст на ' + res.days + ' дня включён ✓');
+    await refreshAfterPurchase();
+  } catch(e){
+    showToast(e.message || 'Не удалось включить буст');
+  }
+}
+
+// Открывает окно оплаты Telegram Stars и обрабатывает результат.
+// onPaid вызывается только если платёж реально прошёл (status === 'paid').
+function openStarsInvoice(invoiceLink, onPaid){
+  if(!tg || !tg.openInvoice){
+    showToast('Оплата доступна только внутри Telegram');
+    return;
+  }
+  tg.openInvoice(invoiceLink, (status) => {
+    if(status === 'paid'){
+      onPaid();
+    } else if(status === 'failed'){
+      showToast('Платёж не прошёл');
+    }
+    // status === 'cancelled' или 'pending' — ничего не показываем, пользователь сам передумал/платёж обрабатывается
+  });
+}
+// После оплаты сервер узнаёт о ней от Telegram за пару секунд — берём с сервера
+// точные сроки PRO/буста, а не угадываем их на телефоне
+async function refreshAfterPurchase(){
+  await new Promise(r => setTimeout(r, 1500));
+  if(await loadMyListingsFromServer()){
+    if(currentScreen === 'cabinet') renderCabinetScreen();
+    if(currentScreen === 'list') renderCurrentList();
+  }
+}
+
+async function confirmPro(){
+  const spec = ALL_SPECIALISTS[moneySpecId];
+  try {
+    const invoice = await apiRequest(`/api/specialists/${spec.id}/purchase-pro`, {method: 'POST'});
+    if(!invoice.ok) throw new Error('Telegram не создал счёт, попробуйте позже');
+    closeMoneySheet();
+    openStarsInvoice(invoice.result, () => {
+      spec.pro = true;
+      renderCabinetScreen();
+      haptic('medium');
+      showToast('PRO подключён ✓');
+      refreshAfterPurchase();
+    });
+  } catch(e){
+    closeMoneySheet();
+    showToast('Не удалось оформить PRO: ' + e.message);
+  }
+}
+async function confirmBoost(){
+  const spec = ALL_SPECIALISTS[moneySpecId];
+  const days = selectedBoostDays;
+  try {
+    const invoice = await apiRequest(`/api/specialists/${spec.id}/purchase-boost`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({days})
+    });
+    if(!invoice.ok) throw new Error('Telegram не создал счёт, попробуйте позже');
+    closeMoneySheet();
+    openStarsInvoice(invoice.result, () => {
+      spec.boosted = true;
+      renderCabinetScreen();
+      haptic('medium');
+      showToast('Буст на ' + days + ' дней активирован ✓');
+      refreshAfterPurchase();
+    });
+  } catch(e){
+    closeMoneySheet();
+    showToast('Не удалось оформить буст: ' + e.message);
+  }
+}
+
+/* ---------- тема ---------- */
+// Цвета приложения следуют теме Telegram (светлая/тёмная), включая шапку Telegram
+function applyTheme(){
+  let dark;
+  if(tg && tg.colorScheme) dark = tg.colorScheme === 'dark';
+  else { try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){ dark = false; } }
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if(!tg) return;
+  const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+  try { if(tg.setHeaderColor && (!tg.isVersionAtLeast || tg.isVersionAtLeast('6.9'))) tg.setHeaderColor(paper); } catch(e){}
+  try { if(tg.setBackgroundColor && (!tg.isVersionAtLeast || tg.isVersionAtLeast('6.9'))) tg.setBackgroundColor(paper); } catch(e){}
+  try { if(tg.setBottomBarColor && tg.isVersionAtLeast && tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(paper); } catch(e){}
+}
+
+// Ссылка из сообщения бота: открыть «Мои услуги» (и сразу окно PRO, буста или статистики)
+async function openCabinetFromLink(id, action){
+  showScreen('cabinet');
+  await loadMyListingsFromServer();
+  renderCabinetScreen();
+  if(!MY_LISTING_IDS.has(id)) return;
+  if(action === 'pro' || action === 'boost') openMoneySheet(id, action);
+  else if(action === 'stats') openOwnStatsSheet(id);
+}
+
+(async function init(){
+  // Сообщаем Telegram, что приложение готово, и разворачиваем его на весь экран
+  if(tg){
+    tg.ready();
+    tg.expand();
+    // Запрещаем сворачивать/закрывать приложение свайпом вниз — иначе при обычной
+    // прокрутке списка оно случайно сворачивается. Закрыть можно кнопкой «Закрыть».
+    // Работает в Telegram версии 7.7 и новее, в старых просто ничего не делаем.
+    if(typeof tg.disableVerticalSwipes === 'function' && (!tg.isVersionAtLeast || tg.isVersionAtLeast('7.7'))){
+      tg.disableVerticalSwipes();
+    }
+    if(tg.BackButton && typeof tg.BackButton.onClick === 'function') tg.BackButton.onClick(goBack);
+    if(typeof tg.onEvent === 'function') tg.onEvent('themeChanged', applyTheme);
+  } else {
+    try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch(e){}
+  }
+  applyTheme();
+  cacheDropOldVersions();
+  // Кнопка «Назад» Telegram показывается, когда есть куда возвращаться
+  new MutationObserver(updateBackButton).observe(document.querySelector('.shell'), {attributes: true, attributeFilter: ['class'], subtree: true});
+
+  const grid = document.getElementById('cat-scroll');
+  grid.innerHTML = LOADER_HTML;
+  grid.style.display = 'block';
+  // Запрос "приложение открыто" идёт параллельно с загрузкой каталога, но до
+  // избранного: так сервер первым делом узнаёт, по какой ссылке пришёл новичок.
+  const openPromise = trackAppOpen();
+  let openInfo = null;
+  try {
+    await loadPublicData();
+    openInfo = await openPromise;
+    await Promise.all([loadFavoritesFromServer(), loadMyRecommendations()]);
+  } catch(e) {
+    console.error(e);
+    grid.innerHTML = '<div style="padding:20px; color:var(--muted); font-size:13px;">Не удалось загрузить данные с сервера. Проверьте подключение и обновите страницу.</div>';
+    return;
+  }
+  grid.style.display = '';
+
+  // Восстанавливаем город, сохранённый в прошлый раз — если он всё ещё существует
+  // в каталоге (город мог быть удалён/переименован в админке), иначе берём первый доступный.
+  if(!CITIES.find(c => c.id === currentCity)){
+    currentCity = (CITIES[0] || {}).id || 'sofia';
+  }
+  updateCityLabels();
+  renderCategoryScroll();
+  renderHomeSections();
+  loadHomeSections();
+  // Свои анкеты — в фоне: нужны, чтобы не предлагать «Рекомендую» на своей анкете
+  if(tgInitData) loadMyListingsFromServer();
+
+  // Ссылки запуска: spec_<id> — "поделиться анкетой", cab_<id>[_pro|_boost|_stats] —
+  // кнопки в сообщениях бота (продлить PRO/буст, недельная статистика)
+  const startParam = tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : null;
+  const cab = startParam ? /^cab_(\d+)(?:_(pro|boost|stats))?$/.exec(startParam) : null;
+  if(startParam && startParam.indexOf('spec_') === 0){
+    const sharedId = Number(startParam.slice(5));
+    if(sharedId){
+      openProfileById(sharedId, 'home', 'share');
+    }
+  } else if(cab && tgInitData){
+    openCabinetFromLink(Number(cab[1]), cab[2]);
+  } else if(openInfo && openInfo.openSpecialistId){
+    // Рекламная ссылка, настроенная в админке на конкретную анкету
+    openProfileById(openInfo.openSpecialistId, 'home', 'ref');
+  }
+})();
+
+</script>
+</body>
+</html>

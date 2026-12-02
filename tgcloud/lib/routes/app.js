@@ -355,7 +355,8 @@ router.post('/me/specialists/:id/recommend', async (req) => {
   const specialist = await loadPublished(id);
   if (!specialist) throw notFound('Анкета не найдена');
   if (specialist.verified && specialist.telegramUserId === userId) throw badRequest('Свою анкету рекомендовать нельзя');
-  await db.insert(Recommendation).values({ telegramUserId: userId, specialistId: id, createdAt: new Date() }).onConflictDoNothing().run();
+  await db.insert(Recommendation).values({ telegramUserId: userId, specialistId: id, createdAt: new Date() })
+    .onConflictDoNothing({ target: [Recommendation.telegramUserId, Recommendation.specialistId] }).run();
   return { ok: true, count: await refreshRecommendCount(id) };
 }, AUTH);
 
@@ -385,7 +386,7 @@ router.post('/me/specialists/:id/favorite', async (req) => {
   const id = parseId(req.params.id);
   if (!(await loadPublished(id))) throw notFound('Анкета не найдена');
   await db.insert(Favorite).values({ telegramUserId: String(req.user.id), specialistId: id, createdAt: new Date() })
-    .onConflictDoNothing().run();
+    .onConflictDoNothing({ target: [Favorite.telegramUserId, Favorite.specialistId] }).run();
   return null;
 }, AUTH);
 
@@ -563,7 +564,7 @@ router.post('/track/open', async (req) => {
     platform,
     authDate: req.authDate,
     createdAt: new Date(),
-  }).onConflictDoNothing().run();
+  }).onConflictDoNothing({ target: [AppOpen.telegramUserId, AppOpen.authDate] }).run();
 
   // Рекламная ссылка может вести сразу на конкретную анкету
   let openSpecialistId = null;
@@ -572,9 +573,15 @@ router.post('/track/open', async (req) => {
     if (target) openSpecialistId = target.id;
   }
 
-  // Попутно — фоновые задачи (снять истёкший PRO, напоминания, бэкап…)
-  await runMaintenanceSafely();
   return { ok: true, openSpecialistId };
+}, { auth: true, limit: 'track' });
+
+// Фоновые задачи (снять истёкший PRO, напоминания, бэкап…). Расписания на
+// платформе нет, поэтому приложение само «толкает» их через несколько секунд
+// после открытия — отдельным вызовом, чтобы не задерживать показ каталога.
+router.post('/maintenance/tick', async () => {
+  const result = await runMaintenanceSafely();
+  return { ok: true, task: result ? result.task : null };
 }, { auth: true, limit: 'track' });
 
 // Действие с анкетой: просмотр, нажатие на контакт, «поделиться»

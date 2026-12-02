@@ -138,8 +138,8 @@ router.get('/specialists', async (req) => {
     if (users.length) or_.push(inArray(Specialist.telegramUserId, users.map((u) => u.id)));
     conditions.push(or(...or_));
   }
-  const list = await db.select().from(Specialist).where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(desc(Specialist.createdAt)).all();
+  const query = db.select().from(Specialist);
+  const list = await (conditions.length ? query.where(and(...conditions)) : query).orderBy(desc(Specialist.createdAt)).all();
   return attachSubmitters(list);
 });
 

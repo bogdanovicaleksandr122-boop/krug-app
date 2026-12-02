@@ -153,7 +153,8 @@ export async function handleSuccessfulPayment(message) {
     createdAt: new Date(),
   };
 
-  const inserted = await db.insert(Payment).values(paymentData).onConflictDoNothing().returning();
+  const inserted = await db.insert(Payment).values(paymentData)
+    .onConflictDoNothing({ target: Payment.telegramPaymentChargeId }).returning();
   let record = inserted[0];
   if (!record) {
     record = await db.select().from(Payment).where(eq(Payment.telegramPaymentChargeId, chargeId)).get();

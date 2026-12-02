@@ -1,0 +1,9 @@
+{
+  // Настройки проекта Telegram Serverless (https://core.telegram.org/bots/serverless).
+  // "static.source" — папка сайта: всё из app/ публикуется на https://app<id>.tgcloud.ai/
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  "static": {
+    "source": "app",
+    "headers": [{ "path": "/*", "set": { "Referrer-Policy": "no-referrer" } }]
+  }
+}

@@ -6,6 +6,7 @@
 <title>КРУГ — Админ-панель</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -401,18 +402,6 @@ body{ background:var(--backdrop); }
       </div>
     </div>
     <div id="login-loading"><div class="loader"><div class="spinner"></div></div></div>
-    <div id="login-telegram" style="display:none;">
-      <div class="csv-help">Вход только для владельца КРУГ. Нажмите кнопку ниже и подтвердите вход в Telegram.</div>
-      <div id="tg-login-widget" style="min-height:48px;"></div>
-    </div>
-    <div id="login-password" style="display:none;">
-      <div class="field-label">ЛОГИН</div>
-      <input class="field-input" type="text" id="admin-login-username" placeholder="Логин" autocomplete="username">
-      <div class="field-label">ПАРОЛЬ</div>
-      <input class="field-input" type="password" id="admin-login-password" placeholder="Пароль" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitAdminLogin()">
-      <button class="btn-full" style="margin-top:14px;" onclick="submitAdminLogin()">Войти</button>
-      <div class="csv-help" style="margin-top:16px;">Вход через Telegram пока не включён. Чтобы включить его и отключить вход по паролю, задайте на сервере переменную ADMIN_TELEGRAM_IDS.</div>
-    </div>
     <div id="login-status" class="csv-help" style="display:none; margin-top:14px;"></div>
   </div>
 
@@ -422,7 +411,7 @@ body{ background:var(--backdrop); }
         <div class="logo-badge"><span>КРУГ</span></div>
         <div class="admin-header-title">Админ-панель</div>
       </div>
-      <button class="logout-link" onclick="adminLogout()">Выйти</button>
+      <button class="logout-link" onclick="adminLogout()">Закрыть</button>
     </div>
 
     <div class="admin-tabs">
@@ -569,8 +558,21 @@ body{ background:var(--backdrop); }
       </div>
       <div class="csv-help" style="margin-top:16px;">
         <b>Сделать копию сейчас</b> — полезно перед большими изменениями. Копия придёт в Telegram через несколько секунд.<br>
-        <b>Скачать все анкеты</b> — простой файл для Excel или Google Таблиц. Его можно загрузить обратно во вкладке «Импорт CSV». В нём нет фото, владельцев анкет и статистики: они есть только в полной копии.
+        <b>Скачать все анкеты</b> — бот пришлёт вам простой файл для Excel или Google Таблиц. Его можно загрузить обратно во вкладке «Импорт CSV». В нём нет фото, владельцев анкет и статистики: они есть только в полной копии.
       </div>
+
+      <div class="list-title" style="margin-top:26px;">ФОНОВЫЕ ЗАДАЧИ</div>
+      <div class="csv-help">На платформе Telegram нет расписания: эти задачи запускаются сами, когда кто-нибудь открывает приложение или пишет боту. Если давно никто не заходил — нажмите «Запустить».</div>
+      <div id="maintenance-status" class="stat-grid"></div>
+      <button class="btn-small ghost" onclick="runMaintenanceNow()">Запустить</button>
+
+      <div class="list-title" style="margin-top:26px;">ВОССТАНОВЛЕНИЕ ИЗ КОПИИ</div>
+      <div class="csv-help">
+        Только для пустой базы: при переезде или после аварии. Выберите файл копии (<code>krug-backup-….json</code> или <code>.json.gz</code>, подходят и старые копии с Railway) и нажмите «Восстановить». Не закрывайте админку, пока идёт загрузка.
+      </div>
+      <input type="file" accept=".json,.gz,application/json,application/gzip" id="restore-file">
+      <button class="btn-small" style="margin-top:10px;" id="restore-btn" onclick="restoreFromBackup()">Восстановить</button>
+      <div class="csv-help" id="restore-log" style="margin-top:10px;"></div>
     </div>
 
     <div class="admin-tab-content" id="tab-broadcast" style="display:none;">
@@ -603,8 +605,11 @@ body{ background:var(--backdrop); }
 <div class="toast" id="toast"></div>
 <script>
 /* ---------- базовая настройка ---------- */
-const API_BASE = 'https://krug-backend-production.up.railway.app';
-let adminToken = sessionStorage.getItem('krugAdminToken') || null;
+// Админка работает только внутри Telegram: её открывает бот по команде /admin.
+// Запросы идут через функцию платформы 'admin' (Telegram.WebApp.Serverless.call),
+// которая сама прикладывает подписанные данные Telegram; сервер пускает только
+// аккаунты из списка ADMIN_TELEGRAM_IDS. Паролей и токенов больше нет.
+const tg = window.Telegram ? window.Telegram.WebApp : null;
 let currentTab = 'pending';
 let allSpecialists = [];
 let catalogCategories = [];
@@ -616,18 +621,100 @@ const CHECK = '<path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" 
 const ICONS = { briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/>' };
 const VALID_ICONS = ['home','sparkle','gear','doc','cap','cup','car','box','users','dumbbell','smiley','paw','building','briefcase','gift','heart'];
 
-async function apiRequest(path, options){
-  const res = await fetch(API_BASE + path, options || {});
-  if(!res.ok){
-    let err = {};
-    try { err = await res.json(); } catch(e){}
-    throw new Error(err.error || ('Ошибка сервера: ' + path));
-  }
-  if(res.status === 204) return null;
-  return res.json();
+const SERVER_TIMEOUT_MS = 60000;
+function serverlessCall(name, input){
+  return new Promise((resolve, reject) => {
+    const sl = tg && tg.Serverless;
+    if(!sl || typeof sl.call !== 'function' || !tg.initData){
+      reject(Object.assign(new Error('Откройте админку из Telegram: команда /admin в чате с ботом'), {status: 401}));
+      return;
+    }
+    let finished = false;
+    const timer = setTimeout(() => {
+      if(finished) return;
+      finished = true;
+      reject(new Error('Сервер не ответил. Проверьте интернет и попробуйте ещё раз'));
+    }, SERVER_TIMEOUT_MS);
+    try {
+      sl.call(name, input, (err, result) => {
+        if(finished) return;
+        finished = true;
+        clearTimeout(timer);
+        if(err){
+          const e = new Error(err.type === 'ENDPOINT_ERROR' && err.message ? err.message : 'Ошибка сервера, попробуйте ещё раз');
+          e.status = (err.parameters && err.parameters.status) || err.status || 0;
+          e.parameters = err.parameters || null;
+          reject(e);
+        } else {
+          resolve(result === undefined ? null : result);
+        }
+      });
+    } catch(e){
+      finished = true;
+      clearTimeout(timer);
+      reject(e);
+    }
+  });
 }
+// Те же адреса, что раньше: /api/admin/... — функция 'admin', остальное — 'app'
+async function apiRequest(path, options){
+  const opts = options || {};
+  let body;
+  if(typeof opts.body === 'string'){
+    try { body = JSON.parse(opts.body); } catch(e){ body = undefined; }
+  } else if(opts.body && typeof opts.body === 'object'){
+    body = opts.body;
+  }
+  const input = {method: String(opts.method || 'GET').toUpperCase(), path};
+  if(body !== undefined) input.body = body;
+  return serverlessCall(path.indexOf('/api/admin/') === 0 ? 'admin' : 'app', input);
+}
+// Раньше здесь был токен входа; теперь вход проверяет Telegram, заголовки не нужны
 function authHeaders(extra){
-  return Object.assign({'Authorization': 'Bearer ' + adminToken}, extra || {});
+  return Object.assign({}, extra || {});
+}
+// Фото с сервера приходят данными — превращаем в адрес для <img>
+async function loadPhotoInto(img, path){
+  try {
+    const photo = await apiRequest(path);
+    if(photo && photo.data){
+      img.src = 'data:' + (photo.mime || 'image/jpeg') + ';base64,' + photo.data;
+      img.style.visibility = 'visible';
+      img.style.display = '';
+    }
+  } catch(e){ img.style.display = 'none'; }
+}
+function loadAdminPhotos(root){
+  (root || document).querySelectorAll('img[data-admin-photo]:not([src]):not([data-loading])').forEach((img) => {
+    img.setAttribute('data-loading', '1');
+    loadPhotoInto(img, `/api/admin/specialists/${img.getAttribute('data-admin-photo')}/photo`);
+  });
+}
+// Как только на странице появляются кружки с фото — подгружаем их
+new MutationObserver(() => loadAdminPhotos()).observe(document.documentElement, {childList: true, subtree: true});
+// Фото уменьшаем до 1024 px (JPG) и отправляем данными
+async function shrinkPhoto(file){
+  const MAX = 1024;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Не удалось открыть фото'));
+      i.src = url;
+    });
+    const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.86).replace(/^data:[^,]*,/, '');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 function mapApiSpecialist(s){
   return {
@@ -669,90 +756,35 @@ function showToast(msg){
   toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
-/* ---------- логин ---------- */
-// Сервер сообщает, какой вход включён: через Telegram (основной) или старый
-// по паролю (только пока не задан список Telegram-аккаунтов владельца).
+/* ---------- вход ---------- */
+// Вход — это сам Telegram: админку открывает бот (команда /admin), а сервер
+// проверяет, что аккаунт есть в списке админов.
 function showLoginStatus(html){
   const el = document.getElementById('login-status');
   el.innerHTML = html || '';
   el.style.display = html ? 'block' : 'none';
 }
-async function loadLoginConfig(){
+async function startSession(){
   document.getElementById('login-loading').style.display = 'block';
-  document.getElementById('login-telegram').style.display = 'none';
-  document.getElementById('login-password').style.display = 'none';
   showLoginStatus('');
-  let config;
   try {
-    config = await apiRequest('/api/admin/login/config');
+    await apiRequest('/api/admin/session');
   } catch(e){
     document.getElementById('login-loading').style.display = 'none';
-    showLoginStatus(`Не удалось связаться с сервером. <button class="btn-tiny" onclick="loadLoginConfig()">Повторить</button>`);
+    if(e.status === 401){
+      showLoginStatus('Админка открывается только внутри Telegram. Напишите боту @krugspace_bot команду <b>/admin</b> и нажмите кнопку «Открыть админку».'
+        + (tg && tg.initData ? '<br><br>' + escapeAttr(e.message) : ''));
+    } else if(e.status === 403){
+      const id = e.parameters && e.parameters.telegramId;
+      showLoginStatus(escapeAttr(e.message)
+        + (id ? `<br><br>Ваш Telegram ID: <b>${escapeAttr(id)}</b>. Если это аккаунт владельца, добавьте этот номер в секрет ADMIN_TELEGRAM_IDS на GitHub и запустите деплой.` : ''));
+    } else {
+      showLoginStatus(`${escapeAttr(e.message)} <button class="btn-tiny" onclick="startSession()">Повторить</button>`);
+    }
     return;
   }
   document.getElementById('login-loading').style.display = 'none';
-  if(config.telegram){
-    document.getElementById('login-telegram').style.display = 'block';
-    mountTelegramWidget(config.botUsername);
-  } else {
-    document.getElementById('login-password').style.display = 'block';
-  }
-}
-// Официальная кнопка Telegram Login. Работает только на домене, который привязан
-// к боту в @BotFather командой /setdomain.
-function mountTelegramWidget(botUsername){
-  const box = document.getElementById('tg-login-widget');
-  if(box.dataset.mounted) return;
-  box.dataset.mounted = '1';
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://telegram.org/js/telegram-widget.js?22';
-  script.setAttribute('data-telegram-login', botUsername);
-  script.setAttribute('data-size', 'large');
-  script.setAttribute('data-radius', '14');
-  script.setAttribute('data-onauth', 'onTelegramAuth(user)');
-  // Разрешение боту писать владельцу — для уведомлений о каждом входе в админку
-  script.setAttribute('data-request-access', 'write');
-  script.onerror = () => showLoginStatus('Не удалось загрузить кнопку Telegram. Проверьте интернет и обновите страницу.');
-  box.appendChild(script);
-}
-async function onTelegramAuth(user){
-  showLoginStatus('<div class="loader"><div class="spinner"></div></div>');
-  try {
-    const res = await fetch(API_BASE + '/api/admin/login/telegram', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(user)
-    });
-    const data = await res.json().catch(() => ({}));
-    if(!res.ok){
-      showLoginStatus(escapeAttr(data.error || 'Не удалось войти')
-        + (data.telegramId ? `<br><br>Ваш Telegram ID: <b>${escapeAttr(data.telegramId)}</b>. Если это аккаунт владельца, добавьте этот номер в переменную ADMIN_TELEGRAM_IDS в Railway.` : ''));
-      return;
-    }
-    showLoginStatus('');
-    adminToken = data.token;
-    sessionStorage.setItem('krugAdminToken', adminToken);
-    await afterLogin();
-  } catch(e){
-    showLoginStatus('Не удалось связаться с сервером. Попробуйте ещё раз.');
-  }
-}
-async function submitAdminLogin(){
-  const username = document.getElementById('admin-login-username').value.trim();
-  const password = document.getElementById('admin-login-password').value;
-  try {
-    const res = await apiRequest('/api/admin/login', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({username, password})
-    });
-    adminToken = res.token;
-    sessionStorage.setItem('krugAdminToken', adminToken);
-    await afterLogin();
-  } catch(e) {
-    showToast(e.message || 'Неверный логин или пароль');
-  }
+  await afterLogin();
 }
 async function afterLogin(){
   document.getElementById('loginScreen').style.display = 'none';
@@ -761,17 +793,10 @@ async function afterLogin(){
   switchTab('pending');
 }
 function adminLogout(){
-  adminToken = null;
-  sessionStorage.removeItem('krugAdminToken');
-  document.getElementById('adminMain').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'block';
-  document.getElementById('admin-login-username').value = '';
-  document.getElementById('admin-login-password').value = '';
-  loadLoginConfig();
+  if(tg && typeof tg.close === 'function') tg.close();
 }
-function sessionExpired(){
-  showToast('Сессия истекла, войдите снова');
-  adminLogout();
+function sessionExpired(e){
+  showToast(e && e.message ? e.message : 'Не удалось загрузить. Закройте и откройте админку заново');
 }
 
 /* ---------- вкладки ---------- */
@@ -785,7 +810,7 @@ function switchTab(tab){
   if(tab === 'catalog') loadCatalog();
   if(tab === 'stats') loadStats();
   if(tab === 'referrals') loadReferrals();
-  if(tab === 'backup') loadBackupStatus();
+  if(tab === 'backup'){ loadBackupStatus(); loadMaintenanceStatus(); }
   if(tab === 'prices') loadPrices();
 }
 
@@ -798,7 +823,7 @@ async function loadAdminPending(){
     adminPending = pending.map(mapApiSpecialist);
     renderAdminScreen();
   } catch(e) {
-    sessionExpired();
+    sessionExpired(e);
   }
 }
 const FIELD_LABELS = {
@@ -891,12 +916,7 @@ async function loadPendingPhotoPreviews(){
   const imgs = document.querySelectorAll('img[data-pending-photo]');
   for(const img of imgs){
     const id = img.getAttribute('data-pending-photo');
-    try {
-      const res = await fetch(API_BASE + `/api/admin/specialists/${id}/pending-photo`, {headers: authHeaders()});
-      if(!res.ok) continue;
-      const blob = await res.blob();
-      img.src = URL.createObjectURL(blob);
-    } catch(e){ /* тихо игнорируем, картинка просто не покажется */ }
+    await loadPhotoInto(img, `/api/admin/specialists/${id}/pending-photo`);
   }
 }
 function renderAdminScreen(){
@@ -947,7 +967,7 @@ async function loadAllSpecialists(){
   try {
     allSpecialists = await apiRequest('/api/admin/specialists?' + params.toString(), {headers: authHeaders()});
     renderAllSpecialists();
-  } catch(e) { sessionExpired(); }
+  } catch(e) { sessionExpired(e); }
 }
 function submitterLine(s){
   const who = s.submitter
@@ -963,7 +983,7 @@ function renderAllSpecialists(){
   }
   el.innerHTML = allSpecialists.map(s => `
     <div class="admin-row">
-      ${s.photoFileId ? `<img src="${API_BASE}/api/specialists/${s.id}/photo" style="width:44px; height:44px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">` : ''}
+      ${s.photoFileId ? `<img data-admin-photo="${s.id}" alt="" style="width:44px; height:44px; border-radius:50%; object-fit:cover; flex-shrink:0; background:var(--paper-soft);" onerror="this.style.display='none'">` : ''}
       <div class="admin-row-main">
         <div class="admin-row-name">${escapeAttr(s.name)} <span style="font-weight:500; color:var(--muted);">· ${escapeAttr(s.role)}</span></div>
         <div class="admin-row-meta">${s.city ? escapeAttr(s.city.label) : 'Без города'} · ${s.category ? escapeAttr(s.category.label) : escapeAttr(s.categoryId)} → ${s.subcategory ? escapeAttr(s.subcategory.label) : escapeAttr(s.subcategoryId)}</div>
@@ -1012,7 +1032,7 @@ function editFormHtml(s){
   const photoBlock = s.id ? `
     <div class="field-label">ФОТО</div>
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px;">
-      <img id="ef-photo-preview" src="${API_BASE}/api/specialists/${s.id}/photo" style="width:56px; height:56px; border-radius:50%; object-fit:cover; background:var(--paper-soft);" onerror="this.style.visibility='hidden'">
+      <img id="ef-photo-preview" ${s.photoFileId ? `data-admin-photo="${s.id}"` : ''} alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; background:var(--paper-soft);" onerror="this.style.visibility='hidden'">
       <input type="file" accept="image/*" id="ef-photo-file">
       <button class="btn-tiny" type="button" onclick="uploadAdminPhoto(${s.id})">Загрузить</button>
     </div>
@@ -1087,16 +1107,11 @@ async function uploadAdminPhoto(id){
   if(!input.files.length){ showToast('Выберите файл'); return; }
   const file = input.files[0];
   try {
-    const bytes = await file.arrayBuffer();
-    const res = await fetch(API_BASE + `/api/admin/specialists/${id}/photo`, {
-      method: 'POST',
-      headers: authHeaders({'Content-Type': file.type || 'image/jpeg'}),
-      body: bytes
-    });
-    const data = await res.json();
-    if(!res.ok) throw new Error(data.error || 'Ошибка сервера');
-    document.getElementById('ef-photo-preview').src = API_BASE + `/api/specialists/${id}/photo?ts=` + Date.now();
-    document.getElementById('ef-photo-preview').style.visibility = 'visible';
+    const data = await shrinkPhoto(file);
+    await apiRequest(`/api/admin/specialists/${id}/photo`, {method: 'POST', body: {data}});
+    const preview = document.getElementById('ef-photo-preview');
+    preview.src = 'data:image/jpeg;base64,' + data;
+    preview.style.visibility = 'visible';
     showToast('Фото загружено');
   } catch(e){
     showToast('Не удалось загрузить фото: ' + e.message);
@@ -1156,7 +1171,7 @@ async function loadPrices(){
     document.getElementById('price-boost7').value = prices.boost_price_7;
     document.getElementById('price-boost30').value = prices.boost_price_30;
   } catch(e) {
-    sessionExpired();
+    sessionExpired(e);
   }
 }
 async function savePrices(){
@@ -1189,14 +1204,21 @@ async function sendBroadcast(){
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>';
   resultEl.textContent = '';
+  // Сервер отправляет по 25 человек за раз — отправляем порциями и показываем ход
+  let total = null, sent = 0, failed = 0, after = '';
   try {
-    const result = await apiRequest('/api/admin/broadcast', {
-      method: 'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({text})
-    });
-    resultEl.textContent = `Готово: доставлено ${result.sent} из ${result.total}` + (result.failed ? `, не доставлено ${result.failed} (бот заблокирован или нет разрешения писать)` : '');
+    for(;;){
+      const r = await apiRequest('/api/admin/broadcast', {method: 'POST', body: {text, after}});
+      if(r.total != null) total = r.total;
+      sent += r.sent; failed += r.failed;
+      resultEl.textContent = `Отправлено ${sent + failed} из ${total == null ? '?' : total}…`;
+      if(!r.next) break;
+      after = r.next;
+    }
+    resultEl.textContent = `Готово: доставлено ${sent} из ${total}` + (failed ? `, не доставлено ${failed} (бот заблокирован или нет разрешения писать)` : '');
     document.getElementById('broadcast-text').value = '';
   } catch(e) {
-    resultEl.textContent = 'Не удалось отправить: ' + e.message;
+    resultEl.textContent = `Остановлено: ${e.message}. Уже доставлено ${sent}` + (failed ? `, не доставлено ${failed}` : '') + '. Повторная отправка начнёт сначала — лучше не повторять.';
   } finally {
     btn.disabled = false;
     btn.textContent = 'Отправить всем';
@@ -1204,15 +1226,16 @@ async function sendBroadcast(){
 }
 
 /* ---------- импорт CSV ---------- */
+// Пример файла лежит рядом со страницей (krug-import-example.csv). Внутри
+// Telegram файл скачивается через Telegram (downloadFile), в браузере — обычной ссылкой.
 function downloadCsvTemplate(){
-  const header = 'country,city,category,category_icon,subcategory,name,role,about,services,contactsTelegram,contactsInstagram,contactsPhone,contactsWebsite,locationAddress,status,verified,pro,boosted,online';
-  const example = 'Bulgaria,София,Красота и уход,sparkle,Маникюр/педикюр,Мария И.,Маникюр/педикюр,Работаю на дому,Классический маникюр|Покрытие гель-лаком,@maria_nails,,+359881112233,,ул. Витоша 1,published,да,нет,нет,нет';
-  const blob = new Blob(['\ufeff' + header + '\n' + example + '\n'], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
+  const url = new URL('krug-import-example.csv', location.href).href;
+  if(tg && typeof tg.downloadFile === 'function' && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')){
+    try { tg.downloadFile({url, file_name: 'krug-import-example.csv'}); return; } catch(e){}
+  }
   const a = document.createElement('a');
   a.href = url; a.download = 'krug-import-example.csv';
   document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
 }
 async function uploadCsv(){
   const input = document.getElementById('csv-file-input');
@@ -1220,13 +1243,7 @@ async function uploadCsv(){
   const text = await input.files[0].text();
   document.getElementById('csv-result').innerHTML = loadingHtml();
   try {
-    const res = await fetch(API_BASE + '/api/admin/specialists/bulk-csv', {
-      method:'POST',
-      headers: authHeaders({'Content-Type':'text/csv; charset=utf-8'}),
-      body: text
-    });
-    const data = await res.json();
-    if(!res.ok){ throw new Error(data.error || 'Ошибка сервера'); }
+    const data = await apiRequest('/api/admin/specialists/bulk-csv', {method: 'POST', body: {csv: text}});
     document.getElementById('csv-result').innerHTML = `
       <div class="csv-help">
         Добавлено анкет: <b>${data.createdSpecialists}</b><br>
@@ -1809,7 +1826,7 @@ async function loadBackupStatus(){
     const sub = st.lastError ? '⚠️ последняя попытка не удалась' : st.lastBackupAt ? (fresh ? 'всё в порядке' : '⚠️ больше суток назад') : '';
     el.innerHTML = [
       statCardSub(escapeAttr(last), 'Последняя копия', sub),
-      statCardSub(st.chatConfigured ? 'Да' : 'Нет', 'Чат для копий настроен', st.chatConfigured ? '' : 'Задайте TELEGRAM_FILE_RELAY_CHAT_ID в Railway'),
+      statCardSub(st.chatConfigured ? 'Да' : 'Нет', 'Чат для копий настроен', st.chatConfigured ? '' : 'Задайте секрет TELEGRAM_FILE_RELAY_CHAT_ID на GitHub'),
     ].join('') + (st.lastError ? `<div class="csv-help" style="grid-column:1/-1; margin:0;">⚠️ Последняя ошибка: ${escapeAttr(errText)}</div>` : '');
   } catch(e){
     el.innerHTML = `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`;
@@ -1830,20 +1847,101 @@ async function runBackupNow(){
     loadBackupStatus();
   }
 }
+// Файл с анкетами присылает бот вам в личный чат (скачивание файлов внутри
+// Telegram работает не везде)
 async function downloadSpecialistsCsv(){
   try {
-    const res = await fetch(API_BASE + '/api/admin/backup/specialists.csv', {headers: authHeaders()});
-    if(!res.ok) throw new Error('Не удалось скачать файл');
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'krug-specialists-' + new Date().toISOString().slice(0, 10) + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const r = await apiRequest('/api/admin/backup/specialists-csv', {method: 'POST'});
+    showToast(`Файл отправлен вам в чат с ботом: ${r.count} анкет`);
   } catch(e){ showToast(e.message); }
+}
+
+/* ---------- фоновые задачи ---------- */
+// На платформе Telegram нет расписания: задачи (снять истёкший PRO, напоминания,
+// ежедневная копия, очистка старой статистики) запускаются, когда кто-то открывает
+// приложение. Здесь видно, когда каждая запускалась, и можно запустить вручную.
+const TASK_LABELS = {expire: 'Снятие истёкших PRO и буста', notifications: 'Напоминания и недельная сводка', backup: 'Ежедневная копия', cleanup: 'Очистка старой статистики'};
+async function loadMaintenanceStatus(){
+  const el = document.getElementById('maintenance-status');
+  if(!el) return;
+  el.innerHTML = loadingHtml();
+  try {
+    const list = await apiRequest('/api/admin/maintenance/status');
+    el.innerHTML = list.map(t => statCardSub(t.lastRunAt ? escapeAttr(fmtDate(t.lastRunAt)) : 'ещё не было', escapeAttr(TASK_LABELS[t.name] || t.name), `раз в ${t.everyMinutes >= 1440 ? 'сутки' : t.everyMinutes >= 60 ? 'час' : t.everyMinutes + ' мин'}`)).join('');
+  } catch(e){
+    el.innerHTML = `<div class="muted" style="font-size:13px;">Не удалось загрузить: ${escapeAttr(e.message)}</div>`;
+  }
+}
+async function runMaintenanceNow(){
+  try {
+    const r = await apiRequest('/api/admin/maintenance/run', {method: 'POST'});
+    showToast(r.result ? `Выполнено: ${TASK_LABELS[r.result.task] || r.result.task}${r.result.ok ? '' : ' — ошибка'}` : 'Сейчас нечего запускать — всё сделано вовремя');
+  } catch(e){ showToast(e.message); }
+  loadMaintenanceStatus();
+  loadBackupStatus();
+}
+
+/* ---------- восстановление из копии ---------- */
+// Файл копии (krug-backup-ГГГГ-ММ-ДД.json или .json.gz, в том числе старые копии
+// с Railway) читается здесь, на устройстве, и отправляется на сервер порциями.
+// Только в пустую базу — при переезде или после аварии.
+async function readBackupFile(file){
+  const isGz = /\.gz$/i.test(file.name);
+  let text;
+  if(isGz){
+    if(typeof DecompressionStream !== 'function') throw new Error('Это устройство не умеет распаковывать .gz — распакуйте файл на компьютере и выберите .json');
+    const stream = file.stream().pipeThrough(new DecompressionStream('gzip'));
+    text = await new Response(stream).text();
+  } else {
+    text = await file.text();
+  }
+  const data = JSON.parse(text);
+  if(!data || data.format !== 'krug-backup' || !data.tables) throw new Error('Это не файл копии КРУГ');
+  return data;
+}
+async function restoreFromBackup(){
+  const input = document.getElementById('restore-file');
+  const log = document.getElementById('restore-log');
+  const btn = document.getElementById('restore-btn');
+  if(!input.files.length){ showToast('Выберите файл копии'); return; }
+  btn.disabled = true;
+  const say = (html) => { log.innerHTML = html; };
+  try {
+    say('Читаю файл…');
+    const data = await readBackupFile(input.files[0]);
+    const check = await apiRequest('/api/admin/backup/restore-check');
+    if(!check.empty){
+      say(`В базе уже есть данные (анкет: ${check.specialists}, пользователей: ${check.users}). Восстановление возможно только в пустую базу.`);
+      return;
+    }
+    const total = check.tables.reduce((n, t) => n + ((data.tables[t] || []).length), 0);
+    if(!confirm(`Загрузить копию от ${fmtDate(data.createdAt)}? Строк: ${total}.`)) { say(''); return; }
+    await apiRequest('/api/admin/backup/restore-start', {method: 'POST'});
+    let done = 0;
+    for(const table of check.tables){
+      const rows = data.tables[table] || [];
+      for(let i = 0; i < rows.length; i += 100){
+        await apiRequest('/api/admin/backup/restore', {method: 'POST', body: {table, rows: rows.slice(i, i + 100)}});
+        done += Math.min(100, rows.length - i);
+        say(`Загружаю ${escapeAttr(table)}… ${done} из ${total}`);
+      }
+    }
+    say('Готовлю поиск…');
+    let afterId = 0;
+    for(;;){
+      const r = await apiRequest('/api/admin/backup/reindex', {method: 'POST', body: {afterId}});
+      afterId = r.lastId;
+      if(r.done) break;
+    }
+    await apiRequest('/api/admin/backup/restore-finish', {method: 'POST'});
+    const counts = await apiRequest('/api/admin/backup/counts');
+    say('✅ Готово. Сейчас в базе:<br>' + Object.entries(counts).map(([t, n]) => `${escapeAttr(t)}: ${n}`).join('<br>'));
+    loadCatalogLists();
+  } catch(e){
+    say(`⚠️ Не получилось: ${escapeAttr(e.message)}. Можно выбрать файл и нажать «Восстановить» ещё раз — уже загруженные строки повторно не добавятся.`);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /* ---------- старт ---------- */
@@ -1854,11 +1952,10 @@ async function downloadSpecialistsCsv(){
   document.getElementById('infoModalOverlay').addEventListener('click', (e) => {
     if(e.target.id === 'infoModalOverlay') closeInfoModal();
   });
-  if(adminToken){
-    await afterLogin();
-  } else {
-    loadLoginConfig();
+  if(tg){
+    try { tg.ready(); tg.expand(); } catch(e){}
   }
+  startSession();
 })();
 </script>
 </body>

@@ -21,7 +21,7 @@ export async function setSetting(key, value) {
 // одновременных вызова не запустят одну задачу дважды.
 export async function claimTask(name, everyMs, now = Date.now()) {
   const key = `task:${name}`;
-  await db.insert(AppSetting).values({ key, value: '0' }).onConflictDoNothing().run();
+  await db.insert(AppSetting).values({ key, value: '0' }).onConflictDoNothing({ target: AppSetting.key }).run();
   const res = await db.update(AppSetting)
     .set({ value: String(now) })
     .where(sql`${AppSetting.key} = ${key} AND CAST(${AppSetting.value} AS INTEGER) <= ${now - everyMs}`)

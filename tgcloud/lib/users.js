@@ -16,7 +16,7 @@ export async function touchUser(user) {
   try {
     const created = await db.insert(TelegramUser)
       .values({ id: String(user.id), ...profile, firstSeenAt: now, lastSeenAt: now })
-      .onConflictDoNothing()
+      .onConflictDoNothing({ target: TelegramUser.id })
       .returning({ id: TelegramUser.id });
     if (created.length) return true;
     await db.update(TelegramUser).set({ ...profile, lastSeenAt: now }).where(eq(TelegramUser.id, String(user.id))).run();

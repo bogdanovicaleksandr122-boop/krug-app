@@ -56,7 +56,13 @@ export const TABLES = {
     dates: TS,
   },
 };
-const KEY_COLUMN = { Favorite: null, Recommendation: null, AppSetting: 'key' };
+// По какому полю строка уникальна (для «уже есть — пропустить / обновить»)
+const KEY_COLUMNS = {
+  Favorite: ['telegramUserId', 'specialistId'],
+  Recommendation: ['telegramUserId', 'specialistId'],
+  AppSetting: ['key'],
+};
+const keyColumns = (name) => KEY_COLUMNS[name] || ['id'];
 
 function pick(row, columns) {
   const out = {};
@@ -166,13 +172,15 @@ export async function restoreChunk(tableName, rows) {
     const part = converted.slice(i, i + perInsert);
     if (info.upsert) {
       for (const row of part) {
-        const keyName = KEY_COLUMN[tableName] || 'id';
+        const [keyName] = keyColumns(tableName);
         const { [keyName]: _, ...rest } = row;
         await db.insert(table).values(row).onConflictDoUpdate({ target: table[keyName], set: rest }).run();
         inserted += 1;
       }
     } else {
-      const res = await db.insert(table).values(part).onConflictDoNothing().returning();
+      const target = keyColumns(tableName).map((c) => table[c]);
+      const res = await db.insert(table).values(part)
+        .onConflictDoNothing({ target: target.length === 1 ? target[0] : target }).returning();
       inserted += res.length;
     }
   }
