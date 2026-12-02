@@ -1,0 +1,17 @@
+{
+  "name": "krug-app",
+  "private": true,
+  "type": "module",
+  "description": "КРУГ — мини-приложение Telegram на Telegram Serverless",
+  "scripts": {
+    "check": "node dev/check.mjs",
+    "test": "node dev/check.mjs && KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/test-api.mjs && KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/test-restore.mjs",
+    "dev": "KRUG_TEST_PRIVATE=1 node --import ./dev/register.mjs dev/server.mjs",
+    "deploy": "tgcloud push"
+  },
+  "devDependencies": {
+    "@libsql/client": "0.15.15",
+    "@tgcloud/cli": "0.2.0",
+    "drizzle-orm": "0.44.7"
+  }
+}
