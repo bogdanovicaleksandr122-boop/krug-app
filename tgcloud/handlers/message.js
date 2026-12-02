@@ -28,7 +28,7 @@ async function sendAdminButton(message) {
     return;
   }
   await sendMessage(message.chat.id, 'Админка КРУГ', {
-    reply_markup: { inline_keyboard: [[{ text: 'Открыть админку', web_app: { url: `${APP_URL}/admin.html` } }]] },
+    reply_markup: { inline_keyboard: [[{ text: 'Открыть админку', web_app: { url: `${APP_URL}/admin` } }]] },
   });
 }
 

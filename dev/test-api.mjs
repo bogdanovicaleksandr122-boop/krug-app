@@ -323,7 +323,7 @@ await step('бот: /start, /admin только админу', async () => {
   await runHandler('message', { message_id: 1, chat: { id: 222, type: 'private' }, from: { id: 222 }, text: '/admin' });
   assert.ok(!apiCalls.slice(before).some((c) => c.method === 'sendMessage' && c.params.text === 'Админка КРУГ'));
   await runHandler('message', { message_id: 1, chat: { id: 900001, type: 'private' }, from: { id: 900001 }, text: '/admin' });
-  assert.equal(lastCall('sendMessage').params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://app123.tgcloud.ai/admin.html');
+  assert.equal(lastCall('sendMessage').params.reply_markup.inline_keyboard[0][0].web_app.url, 'https://app123.tgcloud.ai/admin');
 });
 
 await step('поиск из любого чата (inline)', async () => {
